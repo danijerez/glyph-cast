@@ -70,6 +70,16 @@ public final class Face {
   private static final int[][] BAND_TOP = {{4, 12}, {4, 12}, {5, 11}};
   private static final int[][] TIME_TOP = {{17, 3}, {16, 4}, {15, 5}};
   private static final int GAP = 2;
+  private static final int ROW_GAP = 3;
+  private static final int STEP_DIGITS = 5;
+  public static final int WIDE = 61;
+  public static final int ROW_SPAN = 15; // cells down, at least, when in a row
+  public static final int WIDGET_ICON = 2; // widget contents; 0 is the icon and the temperature
+  public static final int WIDGET_RANGE = 1;
+  public static final int WIDGET_TEMPERATURE = 3;
+  public static final int WIDGET_NONE = 4; // no weather, only what goes under it
+  public static final int[] WIDGET_SPANS = {25, 27, 15, 17, 11}; // cells across, at least, for each content
+  private static final double MARGIN = 2.4; // cells from the centre of a dot to the edge
   private static final int SWEEP = 65;
   private static final int[] BAR_LEVELS = {TRACK, SWEEP, BATTERY}; // [charge()]
   private static final int[] CELL_LEVELS = {0, SWEEP, TEMP};
@@ -109,6 +119,51 @@ public final class Face {
     {"###", "#.#", "###", "..#", "###"}
   };
 
+  private static final String LETTERS = "ABCDEFGHIJLMNOPRSTUVWY/"; // the ones in the months and the days
+  private static final String[][] LETTER = {
+    {".#.", "#.#", "###", "#.#", "#.#"},
+    {"##.", "#.#", "##.", "#.#", "##."},
+    {"###", "#..", "#..", "#..", "###"},
+    {"##.", "#.#", "#.#", "#.#", "##."},
+    {"###", "#..", "##.", "#..", "###"},
+    {"###", "#..", "##.", "#..", "#.."},
+    {"###", "#..", "#.#", "#.#", "###"},
+    {"#.#", "#.#", "###", "#.#", "#.#"},
+    {"###", ".#.", ".#.", ".#.", "###"},
+    {"..#", "..#", "..#", "#.#", "###"},
+    {"#..", "#..", "#..", "#..", "###"},
+    {"#...#", "##.##", "#.#.#", "#...#", "#...#"},
+    {"#..#", "##.#", "#.##", "#..#", "#..#"},
+    {"###", "#.#", "#.#", "#.#", "###"},
+    {"###", "#.#", "###", "#..", "#.."},
+    {"##.", "#.#", "##.", "#.#", "#.#"},
+    {".##", "#..", ".#.", "..#", "##."},
+    {"###", ".#.", ".#.", ".#.", ".#."},
+    {"#.#", "#.#", "#.#", "#.#", "###"},
+    {"#.#", "#.#", "#.#", "#.#", ".#."},
+    {"#...#", "#...#", "#.#.#", "##.##", "#...#"},
+    {"#.#", "#.#", ".#.", ".#.", ".#."},
+    {"..#", "..#", ".#.", "#..", "#.."}
+  };
+
+  private static final String[][] EVENTS = { // tree, fireworks, crown, heart, pumpkin, egg, gift, bauble, snowman, glass, star, bat, ghost, rabbit
+    {"...+...", "...#...", "..###..", "..#+#..", ".#####.", ".#+#+#.", "...#..."},
+    {"...#...", ".+.#.+.", "..+.+..", "##.#.##", "..+.+..", ".+.#.+.", "...#..."},
+    {".......", "#..#..#", "#..#..#", "##.#.##", "#######", "#+#+#+#", "#######"},
+    {".##.##.", "#######", "#######", "#######", ".#####.", "..###..", "...#..."},
+    {"...+...", ".##+##.", "#######", "#..#..#", "#######", "#.#.#.#", ".#####."},
+    {"...#...", "..###..", ".+#+#+.", "#######", "+#+#+#+", "#######", ".#####."},
+    {".##.##.", "..###..", "###+###", "###+###", "+++++++", "###+###", "###+###"},
+    {"...+...", "..###..", ".#####.", "+#+#+#+", "#######", ".#####.", "..###.."},
+    {"..+++..", "..#.#..", "..###..", ".#####.", "+##.##+", ".#####.", "..###.."},
+    {"#.....#", "#+++++#", ".#+++#.", "..###..", "...#...", "...#...", "..###.."},
+    {"...#...", "..###..", "#######", ".#####.", ".#####.", "##...##", "#.....#"},
+    {".......", "#.....#", "##.#.##", "#######", "#######", "#.###.#", "...#..."},
+    {"..###..", ".#####.", "##.#.##", "##.#.##", "#######", "#######", "#.#.#.#"},
+    {".#...#.", ".#...#.", ".##.##.", ".#####.", "##.#.##", "###+###", ".#####."}
+  };
+
+  private static final String[] WALKER = {"..##..", "..##..", ".####.", "#.#...", "..#...", "..##..", ".#..#.", "#...##"};
   private static final String[] MINUS = {"..", "..", "##", "..", ".."};
   private static final String[] DROP = {".#.", "###", "###"};
   private static final String[] UP = {".#.", "###", ".#.", ".#.", ".#."};
@@ -317,6 +372,10 @@ public final class Face {
   }
 
   public static int[] draw(Scene scene) {
+    return clip(compose(scene));
+  }
+
+  private static int[] compose(Scene scene) {
     int[] pixels = new int[SIZE * SIZE];
     int hour = scene.hour();
     int minute = scene.minute();
@@ -379,7 +438,7 @@ public final class Face {
     if (tick >= 0) icon = animate(icon, kind, day, tick);
     int[] pixels = new int[SIZE * SIZE];
     stamp(pixels, icon, (SIZE - icon[0].length()) / 2, (SIZE - icon.length) / 2, ICON);
-    return pixels;
+    return clip(pixels);
   }
 
   private static String[] icon(int kind, boolean day, double moon) {
@@ -400,6 +459,218 @@ public final class Face {
     return rows;
   }
 
+  // nothing outside the round matrix
+  private static int[] clip(int[] pixels) {
+    for (int i = 0; i < pixels.length; i++) if (!led(i % SIZE, i / SIZE)) pixels[i] = 0;
+    return pixels;
+  }
+
+  // The home screen widget. It is not the matrix, so it may use the corners; fit() says how big to draw it.
+  public static int[] widget(int content, int kind, boolean day, double moon, boolean rain, int temperature, int max, int min) {
+    int[] pixels = new int[SIZE * SIZE];
+    String[] icon = icon(kind, day, moon);
+    int center = SIZE / 2;
+    String text = Integer.toString(Math.abs(temperature));
+    int sign = temperature < 0 ? MINUS[0].length() + 1 : 0;
+    if (content == WIDGET_RANGE) { // icon and temperature side by side, the high and the low below, the drop next to them
+      int x = (SIZE - (icon[0].length() + GAP + sign + text.length() * 4 - 1)) / 2;
+      stamp(pixels, icon, x, 2, ICON);
+      number(pixels, x + icon[0].length() + GAP, 4, temperature, TIME, SMALL);
+      extreme(pixels, UP, max, 12, TEMP);
+      extreme(pixels, DOWN, min, 18, TEMP);
+      if (rain) stamp(pixels, DROP, 21, 13, ICON);
+      return pixels;
+    }
+    boolean showIcon = content != WIDGET_TEMPERATURE;
+    boolean showTemperature = content != WIDGET_ICON;
+    int height = (rain ? DROP.length + 1 : 0) + (showIcon ? icon.length + 1 : 0) + (showTemperature ? BIG[0].length + 1 : 0) - 1;
+    int top = (SIZE - height) / 2;
+    if (rain) {
+      stamp(pixels, DROP, center - 1, top, ICON);
+      top += DROP.length + 1;
+    }
+    if (showIcon) {
+      stamp(pixels, icon, (SIZE - icon[0].length()) / 2, top, ICON);
+      top += icon.length + 1;
+    }
+    if (showTemperature) number(pixels, (SIZE - sign - text.length() * 5 + 1) / 2, top, temperature, showIcon ? TEMP : TIME, BIG);
+    return pixels;
+  }
+
+  // The same in a row, for a widget wider than it is tall: WIDE columns, SIZE rows.
+  public static int[] widgetRow(int content, int kind, boolean day, double moon, boolean rain, int temperature, int max, int min) {
+    int[] pixels = new int[WIDE * SIZE];
+    String[] icon = icon(kind, day, moon);
+    boolean range = content == WIDGET_RANGE;
+    int size = icon.length;
+    int temperatureWidth = width(temperature, BIG);
+    int rangeWidth = UP[0].length() + 2 + Math.max(width(max, SMALL), width(min, SMALL));
+    int total = size + ROW_GAP + temperatureWidth + (range ? ROW_GAP + rangeWidth : 0) + (rain ? ROW_GAP + DROP[0].length() : 0);
+    int x = (WIDE - total) / 2;
+    stamp(pixels, icon, x, 8, ICON);
+    x += size + ROW_GAP;
+    number(pixels, x, 9, temperature, range ? TIME : TEMP, BIG);
+    x += temperatureWidth + ROW_GAP;
+    if (range) {
+      extreme(pixels, UP, max, x, 7, TEMP);
+      extreme(pixels, DOWN, min, x, 13, TEMP);
+      x += rangeWidth + ROW_GAP;
+    }
+    if (rain) stamp(pixels, DROP, x, 11, ICON);
+    return pixels;
+  }
+
+  private static int width(int value, String[][] font) {
+    return (value < 0 ? MINUS[0].length() + 1 : 0) + Integer.toString(Math.abs(value)).length() * (font[0][0].length() + 1) - 1;
+  }
+
+  // The biggest cell with which every dot stays inside a rounded rectangle, up to a limit that keeps small contents from
+  // filling it. corner: radius of its corners; half the short side makes a circle or a pill.
+  public static float fit(Grid grid, float width, float height, float corner, float limit) {
+    float low = 0;
+    float high = limit;
+    if (fits(grid, width, height, corner, high)) return high;
+    for (int i = 0; i < 20; i++) {
+      float middle = (low + high) / 2;
+      if (fits(grid, width, height, corner, middle)) low = middle;
+      else high = middle;
+    }
+    return low;
+  }
+
+  private static boolean fits(Grid grid, float width, float height, float corner, float cell) {
+    for (int i = 0; i < grid.pixels().length; i++) {
+      if (grid.pixels()[i] == 0) continue;
+      double x = (Math.abs(i % grid.columns() - (grid.columns() - 1) / 2.0) + MARGIN) * cell;
+      double y = (Math.abs(i / grid.columns() - (grid.rows() - 1) / 2.0) + MARGIN) * cell;
+      if (x > width / 2 || y > height / 2) return false;
+      double right = Math.max(0, x - (width / 2 - corner));
+      double down = Math.max(0, y - (height / 2 - corner));
+      if (right > 0 && down > 0 && Math.hypot(right, down) > corner) return false;
+    }
+    return true;
+  }
+
+  // the icon in EVENTS for that day, -1 when there is nothing to celebrate; it changes with the day, never within it
+  public static int event(java.time.LocalDate date) {
+    int day = date.getMonthValue() * 100 + date.getDayOfMonth();
+    if (day >= 1220 && day <= 1226) return new int[] {0, 6, 7, 8}[(day - 1220) % 4]; // Christmas
+    if (day == 1231) return 9; // New Year's Eve
+    if (day == 101) return 1; // New Year
+    if (day == 105) return 10; // the star, on the eve of Epiphany
+    if (day == 106) return 2;
+    if (day == 214) return 3; // Valentine's Day
+    if (day >= 1029 && day <= 1031) return new int[] {11, 12, 4}[day - 1029]; // Halloween
+    long easter = java.time.temporal.ChronoUnit.DAYS.between(easter(date.getYear()), date);
+    if (easter < -2 || easter > 1) return -1;
+    return easter % 2 == 0 ? 5 : 13; // Good Friday to Easter Monday
+  }
+
+  // anonymous Gregorian algorithm
+  static java.time.LocalDate easter(int year) {
+    int a = year % 19;
+    int b = year / 100;
+    int c = year % 100;
+    int h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30;
+    int l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7;
+    int m = (a + 11 * h + 22 * l) / 451;
+    int day = h + l - 7 * m + 114;
+    return java.time.LocalDate.of(year, day / 31, day % 31 + 1);
+  }
+
+  // lit or not, any number of columns
+  public record Grid(int[] pixels, int columns) {
+    public int rows() {
+      return pixels.length / columns;
+    }
+
+    public boolean empty() {
+      return java.util.Arrays.stream(pixels).allMatch(level -> level == 0);
+    }
+  }
+
+  // an event icon (or -1) and a text of digits, spaces and LETTERS under the picture, both centred; the picture may be SIZE or WIDE columns
+  public static Grid caption(int[] pixels, int event, String text) {
+    int[] line = new int[WIDE * SIZE];
+    int x = 0;
+    if (event >= 0) {
+      stamp(line, EVENTS[event], 0, 0, ICON);
+      x = EVENTS[event][0].length() + GAP;
+    }
+    write(line, text, x, 1, TEMP); // centred on the event icon
+    return under(new Grid(pixels, pixels.length / SIZE), line);
+  }
+
+  // a figure, bright while walking, and the steps under the picture; dim zeros on the left keep the line in place as they grow
+  public static Grid steps(Grid picture, int steps, boolean walking) {
+    int[] line = new int[WIDE * SIZE];
+    stamp(line, WALKER, 0, 0, walking ? TIME : SHADE);
+    String count = Integer.toString(steps);
+    String zeros = "0".repeat(Math.max(0, STEP_DIGITS - count.length()));
+    int x = write(line, zeros, WALKER[0].length() + GAP, 2, FAINT);
+    write(line, count, x, 2, TEMP);
+    return under(picture, line);
+  }
+
+  // returns where the next character goes
+  private static int write(int[] line, String text, int x, int y, int level) {
+    for (char c : text.toCharArray()) {
+      if (c == ' ') {
+        x += 2;
+        continue;
+      }
+      String[] glyph = c >= '0' && c <= '9' ? SMALL[c - '0'] : LETTER[LETTERS.indexOf(c)];
+      stamp(line, glyph, x, y, level);
+      x += glyph[0].length() + 1;
+    }
+    return x;
+  }
+
+  private static Grid under(Grid picture, int[] line) {
+    Grid bottom = crop(new Grid(line, WIDE));
+    if (picture.empty()) return bottom;
+    Grid top = crop(picture);
+    int columns = Math.max(top.columns(), bottom.columns());
+    int[] both = new int[columns * (top.rows() + GAP + bottom.rows())];
+    copy(top, both, columns, 0);
+    copy(bottom, both, columns, top.rows() + GAP);
+    return new Grid(both, columns);
+  }
+
+  private static Grid crop(Grid grid) {
+    int[] pixels = grid.pixels();
+    int columns = grid.columns();
+    int left = columns;
+    int right = 0;
+    int top = grid.rows();
+    int bottom = 0;
+    for (int i = 0; i < pixels.length; i++) {
+      if (pixels[i] == 0) continue;
+      left = Math.min(left, i % columns);
+      right = Math.max(right, i % columns);
+      top = Math.min(top, i / columns);
+      bottom = Math.max(bottom, i / columns);
+    }
+    int width = right - left + 1;
+    int[] cropped = new int[width * (bottom - top + 1)];
+    for (int i = 0; i < cropped.length; i++) cropped[i] = pixels[(top + i / width) * columns + left + i % width];
+    return new Grid(cropped, width);
+  }
+
+  private static void copy(Grid from, int[] to, int columns, int top) {
+    int left = (columns - from.columns()) / 2;
+    for (int i = 0; i < from.pixels().length; i++) to[(top + i / from.columns()) * columns + left + i % from.columns()] = from.pixels()[i];
+  }
+
+  // two dashes, for when there is no recent weather
+  public static int[] unknown() {
+    int[] pixels = new int[SIZE * SIZE];
+    int top = (SIZE - MINUS.length) / 2;
+    stamp(pixels, MINUS, SIZE / 2 - 3, top, TEMP);
+    stamp(pixels, MINUS, SIZE / 2 + 2, top, TEMP);
+    return pixels;
+  }
+
   // battery: -1 leaves it out
   public static int[] detail(int max, int min, int battery) {
     int[] pixels = new int[SIZE * SIZE];
@@ -408,13 +679,16 @@ public final class Face {
     extreme(pixels, UP, max, top, TIME);
     extreme(pixels, DOWN, min, top + step, TEMP);
     if (battery >= 0) extreme(pixels, CELL_ICON, battery, top + step * 2, BATTERY);
-    return pixels;
+    return clip(pixels);
   }
 
   private static void extreme(int[] pixels, String[] arrow, int value, int top, int level) {
     int sign = value < 0 ? MINUS[0].length() + 1 : 0;
     int width = arrow[0].length() + 2 + sign + Integer.toString(Math.abs(value)).length() * 4 - 1;
-    int x = (SIZE - width) / 2;
+    extreme(pixels, arrow, value, (SIZE - width) / 2, top, level);
+  }
+
+  private static void extreme(int[] pixels, String[] arrow, int value, int x, int top, int level) {
     stamp(pixels, arrow, x, top, level);
     number(pixels, x + arrow[0].length() + 2, top, value, level, SMALL);
   }
@@ -566,12 +840,14 @@ public final class Face {
     }
   }
 
+  // always SIZE rows; only the wide widget has more columns
   private static void stamp(int[] pixels, String[] rows, int left, int top, int level) {
+    int columns = pixels.length / SIZE;
     for (int y = 0; y < rows.length; y++) {
       for (int x = 0; x < rows[y].length(); x++) {
         char c = rows[y].charAt(x);
-        if (c == '.' || !led(left + x, top + y)) continue;
-        pixels[(top + y) * SIZE + left + x] = c == '+' ? SHADE : c == '-' ? FAINT : level;
+        if (c == '.' || left + x < 0 || left + x >= columns || top + y < 0 || top + y >= SIZE) continue;
+        pixels[(top + y) * columns + left + x] = c == '+' ? SHADE : c == '-' ? FAINT : level;
       }
     }
   }

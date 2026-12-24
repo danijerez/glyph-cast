@@ -43,6 +43,46 @@ public final class FaceCheck {
         }
       }
     }
+    for (int content = 0; content <= Face.WIDGET_TEMPERATURE; content++) {
+      for (int temperature : new int[] {-40, -5, 0, 21, 104}) {
+        for (int kind = Face.CLEAR; kind < Face.KINDS; kind++) {
+          for (boolean rain : new boolean[] {true, false}) {
+            int[] widget = Face.widget(content, kind, kind % 2 == 0, 0.4, rain, temperature, 104, -40);
+            check(java.util.Arrays.stream(widget).anyMatch(level -> level > 0), "widget " + content + " is empty");
+            for (String date : new String[] {"", "28/12", "28 MAY", "WED 28 MAY"}) {
+              for (int event = -1; event < 14; event += 7) {
+                for (boolean row : new boolean[] {true, false}) {
+                  if (row && content > Face.WIDGET_RANGE) continue;
+                  int[] picture = row ? Face.widgetRow(content, kind, kind % 2 == 0, 0.4, rain, temperature, 104, -40) : widget;
+                  boolean plain = date.isEmpty() && event < 0;
+                  Face.Grid grid = plain ? new Face.Grid(picture, picture.length / Face.SIZE) : Face.caption(picture, event, date);
+                  check(plain || lit(grid.pixels()) > lit(picture) + 10, "the date or the event is missing or covers the weather");
+                  int before = lit(grid.pixels());
+                  if (kind % 2 == 0) grid = Face.steps(grid, kind == 0 ? 0 : 123456, kind % 4 == 0);
+                  check(kind % 2 != 0 || lit(grid.pixels()) > before + 25, "the steps are missing");
+                  // height 1, corners from a rounded square to a pill
+                  float width = row ? 2 : 1;
+                  for (float corner : new float[] {0.18f, 0.5f}) {
+                    float cell = Face.fit(grid, width, 1, corner, 1 / 15f);
+                    check(cell > 1 / 75f, "widget " + content + " gets too small: " + 1 / cell + " cells, row " + row + " temperature " + temperature + " " + date);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    for (String month : "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC ENE ABR AGO DIC SUN MON TUE WED THU FRI SAT DOM LUN MIE JUE VIE SAB".split(" ")) Face.caption(Face.unknown(), -1, "30 " + month); // every letter exists
+    String[] days = {"2026-12-24 0", "2026-12-20 0", "2026-12-25 6", "2026-12-26 7", "2026-12-23 8", "2026-12-31 9", "2027-01-01 1", "2027-01-05 10", "2027-01-06 2", "2027-02-14 3", "2026-10-29 11", "2026-10-30 12", "2026-10-31 4", "2027-03-28 5", "2027-03-26 5", "2027-03-27 13", "2027-03-29 13", "2027-03-30 -1",
+        "2028-04-16 5", "2030-04-21 5", "2026-12-27 -1", "2027-07-15 -1"};
+    for (String day : days) check(Face.event(java.time.LocalDate.parse(day.split(" ")[0])) == Integer.parseInt(day.split(" ")[1]), "event on " + day);
+    inside(Face.unknown());
+    int[] blank = new int[Face.SIZE * Face.SIZE]; // widgets without the weather
+    check(new Face.Grid(blank, Face.SIZE).empty(), "nothing is not empty");
+    Face.Grid date = Face.caption(blank, -1, "24/12");
+    check(date.rows() == 5 && Face.steps(new Face.Grid(blank, Face.SIZE), 0, true).rows() == 8 && Face.steps(date, 0, true).rows() == 15, "a gap is left for the hidden weather");
+    check(java.util.Arrays.stream(Face.unknown()).filter(level -> level > 0).count() == 4, "unknown weather");
     for (int battery : new int[] {-1, 0, 7, 100}) {
       inside(Face.detail(104, -12, battery));
       inside(Face.detail(-12, -40, battery));
@@ -160,6 +200,10 @@ public final class FaceCheck {
       }
     }
     System.out.println("Face checks passed");
+  }
+
+  private static int lit(int[] pixels) {
+    return (int) java.util.Arrays.stream(pixels).filter(level -> level > 0).count();
   }
 
   private static void inside(int[] pixels) {

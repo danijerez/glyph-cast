@@ -3,6 +3,7 @@
   <string name="app_name" translatable="false">GlyphCast</string>
   <string name="toy_name" translatable="false">GlyphCast</string>
   <string name="toy_summary">The time with the weather, temperature and battery</string>
+  <string name="widget_summary">The weather, drawn in dots</string>
   <string name="city">City</string>
   <string name="search">Search</string>
   <string name="searching">Searching…</string>
@@ -61,6 +62,81 @@
     <item>Blocks</item>
     <item>Battery</item>
     <item>In the time</item>
+  </string-array>
+  <string name="widget_background">Background</string>
+  <string name="widget_transparency">Transparency</string>
+  <string-array name="widget_backgrounds">
+    <item>Rounded square</item>
+    <item>Circle or pill</item>
+  </string-array>
+  <string name="widget_show">What to show</string>
+  <string name="widget_empty">Choose at least one thing to show</string>
+  <string name="widget_content">Weather</string>
+  <string-array name="widget_contents">
+    <item>Icon and temperature</item>
+    <item>With high and low</item>
+    <item>Icon only</item>
+    <item>Temperature only</item>
+    <item>Hide</item>
+  </string-array>
+  <string name="widget_save">Save</string>
+  <string name="widget_events">Holiday icons</string>
+  <string-array name="widget_events">
+    <item>Show</item>
+    <item>Hide</item>
+  </string-array>
+  <string name="widget_steps">Steps</string>
+  <string-array name="widget_steps">
+    <item>Hide</item>
+    <item>Show</item>
+  </string-array>
+  <string name="steps_privacy">GlyphCast reads your steps from Health Connect only to show today\'s count on the widget. The count stays on this phone: it is not sent to anyone, and it is not used for anything else. You can remove the permission at any time in Health Connect.</string>
+  <string name="steps_denied">To show the steps, allow GlyphCast to read them in Health Connect</string>
+  <string name="steps_foreground">Without background access, the steps only update when you open GlyphCast</string>
+  <string name="widget_date">Date</string>
+  <string-array name="widget_dates">
+    <item>Hidden</item>
+    <item>24/12</item>
+    <item>24 DEC</item>
+    <item>THU 24</item>
+    <item>THU 24 DEC</item>
+  </string-array>
+  <string-array name="weekdays">
+    <item>SUN</item>
+    <item>MON</item>
+    <item>TUE</item>
+    <item>WED</item>
+    <item>THU</item>
+    <item>FRI</item>
+    <item>SAT</item>
+  </string-array>
+  <string-array name="months">
+    <item>JAN</item>
+    <item>FEB</item>
+    <item>MAR</item>
+    <item>APR</item>
+    <item>MAY</item>
+    <item>JUN</item>
+    <item>JUL</item>
+    <item>AUG</item>
+    <item>SEP</item>
+    <item>OCT</item>
+    <item>NOV</item>
+    <item>DEC</item>
+  </string-array>
+  <string name="widget_shape">Dots</string>
+  <string-array name="widget_shapes">
+    <item>Round</item>
+    <item>Square</item>
+  </string-array>
+  <string name="widget_hue">Hue</string>
+  <string name="widget_saturation">Saturation</string>
+  <string name="widget_color">Color</string>
+  <string-array name="widget_colors">
+    <item>White</item>
+    <item>Black</item>
+    <item>Red</item>
+    <item>Custom</item>
   </string-array>
   <string-array name="icon_names">
     <item>Clear</item>

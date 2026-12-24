@@ -22,6 +22,8 @@ final class Weather {
   static final int[] REFRESH_MINUTES = {15, 30, 60};
   static final int REFRESH_DEFAULT = 1; // 30 minutes
   private static final long RETRY = 5 * 60 * 1000L;
+  // the widget wakes up every 30 minutes: without slack it would find 29-minute-old weather and skip every other update
+  static final long WIDGET_SLACK = 5 * 60 * 1000L;
   private static final long EXPIRE = 3 * 60 * 60 * 1000L;
   private static final int TIMEOUT = 10000;
   static final String FAHRENHEIT = "fahrenheit";
@@ -98,10 +100,14 @@ final class Weather {
   }
 
   static boolean stale(Context context) {
+    return stale(context, 0);
+  }
+
+  static boolean stale(Context context, long slack) {
     SharedPreferences prefs = prefs(context);
     long now = System.currentTimeMillis();
     return prefs.contains("lat") && now - prefs.getLong("tried", 0) > RETRY
-        && (!prefs.contains("max") || now - prefs.getLong("updated", 0) > REFRESH_MINUTES[prefs.getInt(REFRESH_EVERY, REFRESH_DEFAULT)] * 60000L);
+        && (!prefs.contains("max") || now - prefs.getLong("updated", 0) > REFRESH_MINUTES[prefs.getInt(REFRESH_EVERY, REFRESH_DEFAULT)] * 60000L - slack);
   }
 
   static synchronized boolean refresh(Context context) {
@@ -125,6 +131,7 @@ final class Weather {
           .putBoolean("day", current.getInt("is_day") == 1)
           .putLong("updated", System.currentTimeMillis())
           .commit();
+      WeatherWidget.draw(context);
       return true;
     } catch (Exception offline) {
       prefs.edit().putLong("tried", System.currentTimeMillis()).apply();
@@ -158,6 +165,24 @@ final class Weather {
         !weather || prefs.getBoolean(SHOW_TIME, true),
         animates(context),
         prefs.getBoolean(SHOW_TEMPERATURE, true), batteryStyle(prefs));
+  }
+
+  // at full brightness: it is a screen, not the LEDs
+  static int[] widget(Context context, int content, boolean row) {
+    if (!fresh(context)) return Face.unknown();
+    SharedPreferences prefs = prefs(context);
+    Face.Scene now = scene(context);
+    int temperature = degrees(prefs, "celsius");
+    int max = degrees(prefs, "max");
+    int min = degrees(prefs, "min");
+    return row ? Face.widgetRow(content, now.kind(), now.day(), now.moon(), now.rainSoon(), temperature, max, min)
+        : Face.widget(content, now.kind(), now.day(), now.moon(), now.rainSoon(), temperature, max, min);
+  }
+
+  // the widget, for screen readers
+  static String describe(Context context) {
+    if (!fresh(context)) return context.getString(R.string.app_name);
+    return context.getResources().getStringArray(R.array.icon_names)[scene(context).kind()] + ", " + degrees(prefs(context), "celsius") + "°";
   }
 
   // percentage, -1 when hidden

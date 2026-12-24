@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="toy_summary">La hora con el tiempo, la temperatura y la batería</string>
+  <string name="widget_summary">El tiempo, dibujado con puntos</string>
   <string name="city">Ciudad</string>
   <string name="search">Buscar</string>
   <string name="searching">Buscando…</string>
@@ -56,6 +57,81 @@
     <item>Bloques</item>
     <item>Pila</item>
     <item>En la hora</item>
+  </string-array>
+  <string name="widget_background">Fondo</string>
+  <string name="widget_transparency">Transparencia</string>
+  <string-array name="widget_backgrounds">
+    <item>Cuadrado redondeado</item>
+    <item>Círculo o píldora</item>
+  </string-array>
+  <string name="widget_show">Qué mostrar</string>
+  <string name="widget_empty">Elige al menos una cosa que mostrar</string>
+  <string name="widget_content">Tiempo</string>
+  <string-array name="widget_contents">
+    <item>Icono y temperatura</item>
+    <item>Con máxima y mínima</item>
+    <item>Solo el icono</item>
+    <item>Solo la temperatura</item>
+    <item>Ocultar</item>
+  </string-array>
+  <string name="widget_save">Guardar</string>
+  <string name="widget_events">Iconos de fiestas</string>
+  <string-array name="widget_events">
+    <item>Mostrar</item>
+    <item>Ocultar</item>
+  </string-array>
+  <string name="widget_steps">Pasos</string>
+  <string-array name="widget_steps">
+    <item>Ocultar</item>
+    <item>Mostrar</item>
+  </string-array>
+  <string name="steps_privacy">GlyphCast lee tus pasos de Health Connect solo para mostrar los de hoy en el widget. El dato se queda en este móvil: no se envía a nadie ni se usa para nada más. Puedes quitar el permiso cuando quieras en Health Connect.</string>
+  <string name="steps_denied">Para mostrar los pasos, permite a GlyphCast leerlos en Health Connect</string>
+  <string name="steps_foreground">Sin acceso en segundo plano, los pasos solo se actualizan al abrir GlyphCast</string>
+  <string name="widget_date">Fecha</string>
+  <string-array name="widget_dates">
+    <item>Oculta</item>
+    <item>24/12</item>
+    <item>24 DIC</item>
+    <item>JUE 24</item>
+    <item>JUE 24 DIC</item>
+  </string-array>
+  <string-array name="weekdays">
+    <item>DOM</item>
+    <item>LUN</item>
+    <item>MAR</item>
+    <item>MIE</item>
+    <item>JUE</item>
+    <item>VIE</item>
+    <item>SAB</item>
+  </string-array>
+  <string-array name="months">
+    <item>ENE</item>
+    <item>FEB</item>
+    <item>MAR</item>
+    <item>ABR</item>
+    <item>MAY</item>
+    <item>JUN</item>
+    <item>JUL</item>
+    <item>AGO</item>
+    <item>SEP</item>
+    <item>OCT</item>
+    <item>NOV</item>
+    <item>DIC</item>
+  </string-array>
+  <string name="widget_shape">Puntos</string>
+  <string-array name="widget_shapes">
+    <item>Redondos</item>
+    <item>Cuadrados</item>
+  </string-array>
+  <string name="widget_hue">Tono</string>
+  <string name="widget_saturation">Saturación</string>
+  <string name="widget_color">Color</string>
+  <string-array name="widget_colors">
+    <item>Blanco</item>
+    <item>Negro</item>
+    <item>Rojo</item>
+    <item>Personalizado</item>
   </string-array>
   <string-array name="icon_names">
     <item>Despejado</item>

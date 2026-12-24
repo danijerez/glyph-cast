@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="toy_summary">显示时间、天气、温度和电量</string>
+  <string name="widget_summary">用圆点绘制的天气</string>
   <string name="city">城市</string>
   <string name="search">搜索</string>
   <string name="searching">正在搜索…</string>
@@ -56,6 +57,58 @@
     <item>分段</item>
     <item>电池</item>
     <item>融入时间</item>
+  </string-array>
+  <string name="widget_background">背景</string>
+  <string name="widget_transparency">背景透明度</string>
+  <string-array name="widget_backgrounds">
+    <item>圆角方形</item>
+    <item>圆形或胶囊形</item>
+  </string-array>
+  <string name="widget_show">显示内容</string>
+  <string name="widget_empty">请至少选择一项显示内容</string>
+  <string name="widget_content">天气</string>
+  <string-array name="widget_contents">
+    <item>图标和温度</item>
+    <item>含最高和最低气温</item>
+    <item>仅图标</item>
+    <item>仅温度</item>
+    <item>隐藏</item>
+  </string-array>
+  <string name="widget_save">保存</string>
+  <string name="widget_events">节日图标</string>
+  <string-array name="widget_events">
+    <item>显示</item>
+    <item>隐藏</item>
+  </string-array>
+  <string name="widget_steps">步数</string>
+  <string-array name="widget_steps">
+    <item>隐藏</item>
+    <item>显示</item>
+  </string-array>
+  <string name="steps_privacy">GlyphCast 从 Health Connect 读取步数，仅用于在小组件上显示今日步数。数据只保存在本机，不会发送给任何人，也不作其他用途。你可以随时在 Health Connect 中撤销权限。</string>
+  <string name="steps_denied">要显示步数，请在 Health Connect 中允许 GlyphCast 读取</string>
+  <string name="steps_foreground">没有后台访问权限时，步数仅在打开 GlyphCast 时更新</string>
+  <string name="widget_date">日期</string>
+  <string-array name="widget_dates">
+    <item>隐藏</item>
+    <item>24/12</item>
+    <item>24 DEC</item>
+    <item>THU 24</item>
+    <item>THU 24 DEC</item>
+  </string-array>
+  <string name="widget_shape">圆点样式</string>
+  <string-array name="widget_shapes">
+    <item>圆形</item>
+    <item>方形</item>
+  </string-array>
+  <string name="widget_hue">色相</string>
+  <string name="widget_saturation">饱和度</string>
+  <string name="widget_color">颜色</string>
+  <string-array name="widget_colors">
+    <item>白色</item>
+    <item>黑色</item>
+    <item>红色</item>
+    <item>自定义</item>
   </string-array>
   <string-array name="icon_names">
     <item>晴</item>

@@ -1,7 +1,5 @@
 package app.glyphcast;
 
-import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.LocaleManager;
 import android.app.TimePickerDialog;
 import android.content.ActivityNotFoundException;
@@ -13,7 +11,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -43,16 +40,7 @@ import android.widget.TextView;
 import java.util.Calendar;
 import java.util.List;
 
-public class MainActivity extends Activity {
-  private static final int BACKGROUND = Color.BLACK;
-  private static final int CARD = 0xFF141414;
-  private static final int FIELD = 0xFF222222;
-  private static final int TEXT = Color.WHITE;
-  private static final int MUTED = 0xFF8C8C8C;
-  private static final int ACCENT = 0xFFD71921;
-  private static final int GAP = 16;
-  private static final int RADIUS = 20;
-  private static final int CONTROL = 48;
+public class MainActivity extends Screen {
   private static final int PREVIEW = 260;
   private static final int MIN_BRIGHTNESS = 20;
   private static final long REDRAW = 15000;
@@ -171,7 +159,8 @@ public class MainActivity extends Activity {
     display.addView(setting(R.drawable.ic_refresh, R.string.refresh_every, choice(
         new int[] {R.string.minutes_15, R.string.minutes_30, R.string.hour_1}, null, prefs.getInt(Weather.REFRESH_EVERY, Weather.REFRESH_DEFAULT),
         index -> prefs.edit().putInt(Weather.REFRESH_EVERY, index).apply()), false));
-    display.addView(setting(R.drawable.ic_battery, R.string.battery_style, batteryStyle(), false));
+    display.addView(setting(R.drawable.ic_battery, R.string.battery_style, picker(R.string.battery_style, R.array.battery_styles,
+        () -> Weather.batteryStyle(prefs), index -> prefs.edit().putInt(Weather.BATTERY_STYLE, index).apply()), false));
     display.addView(setting(R.drawable.ic_sun, R.string.brightness, brightness(), true));
     LinearLayout hours = row();
     hours.addView(hour(Weather.NIGHT_FROM, Weather.NIGHT_START));
@@ -236,6 +225,7 @@ public class MainActivity extends Activity {
     resumed = true;
     redraw();
     if (Weather.stale(this)) new Thread(() -> Weather.refresh(this)).start();
+    if (Steps.allowed(this, Steps.PERMISSIONS[0])) new Thread(() -> WeatherWidget.refreshSteps(this)).start();
   }
 
   @Override
@@ -243,6 +233,7 @@ public class MainActivity extends Activity {
     super.onPause();
     resumed = false;
     handler.removeCallbacks(redraw);
+    WeatherWidget.draw(this); // picks up changes such as °C or °F
   }
 
   private void redraw() {
@@ -480,21 +471,6 @@ public class MainActivity extends Activity {
     return size;
   }
 
-  private TextView batteryStyle() {
-    String[] names = getResources().getStringArray(R.array.battery_styles);
-    TextView chip = chip(names[Weather.batteryStyle(prefs)]);
-    chip.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_expand, 0);
-    chip.setCompoundDrawableTintList(ColorStateList.valueOf(MUTED));
-    chip.setCompoundDrawablePadding(dp(6));
-    chip.setOnClickListener(view -> new AlertDialog.Builder(this).setTitle(R.string.battery_style)
-        .setSingleChoiceItems(names, Weather.batteryStyle(prefs), (dialog, index) -> {
-          prefs.edit().putInt(Weather.BATTERY_STYLE, index).apply();
-          chip.setText(names[index]);
-          dialog.dismiss();
-        }).show());
-    return chip;
-  }
-
   private TextView hour(String key, int fallback) {
     TextView chip = chip(clock(prefs.getInt(key, fallback)));
     chip.setOnClickListener(view -> {
@@ -504,15 +480,6 @@ public class MainActivity extends Activity {
         chip.setText(clock(hour * 60 + minute));
       }, minutes / 60, minutes % 60, DateFormat.is24HourFormat(this)).show();
     });
-    return chip;
-  }
-
-  private TextView chip(String label) {
-    TextView chip = text(label, 14, TEXT, true);
-    chip.setGravity(Gravity.CENTER);
-    chip.setPadding(dp(14), 0, dp(14), 0);
-    chip.setMinHeight(dp(CONTROL - 6));
-    chip.setBackground(round(FIELD, CONTROL / 2));
     return chip;
   }
 
@@ -560,20 +527,6 @@ public class MainActivity extends Activity {
     return line;
   }
 
-  private LinearLayout card() {
-    LinearLayout card = new LinearLayout(this);
-    card.setOrientation(LinearLayout.VERTICAL);
-    card.setBackground(round(CARD, RADIUS));
-    card.setPadding(dp(GAP), dp(GAP - 4), dp(GAP), dp(GAP - 4));
-    return card;
-  }
-
-  private LinearLayout row() {
-    LinearLayout row = new LinearLayout(this);
-    row.setGravity(Gravity.CENTER_VERTICAL);
-    return row;
-  }
-
   private ImageView button(int icon, int label, int fill) {
     ImageView button = new ImageView(this);
     button.setImageResource(icon);
@@ -614,34 +567,5 @@ public class MainActivity extends Activity {
     states.addState(new int[] {android.R.attr.state_checked}, on);
     states.addState(new int[0], off);
     return states;
-  }
-
-  private TextView text(String value, int size, int color, boolean bold) {
-    TextView view = new TextView(this);
-    view.setText(value);
-    view.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
-    view.setTextColor(color);
-    if (bold) view.setTypeface(Typeface.DEFAULT_BOLD);
-    return view;
-  }
-
-  private GradientDrawable round(int color, int radius) {
-    GradientDrawable shape = new GradientDrawable();
-    shape.setColor(color);
-    shape.setCornerRadius(dp(radius));
-    return shape;
-  }
-
-  private LinearLayout.LayoutParams match() {
-    return new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-  }
-
-  private LinearLayout.LayoutParams margins(LinearLayout.LayoutParams params, int top) {
-    params.topMargin = dp(top);
-    return params;
-  }
-
-  private int dp(int value) {
-    return Math.round(value * getResources().getDisplayMetrics().density);
   }
 }

@@ -21,6 +21,7 @@ GlyphCast is a [Glyph Toy](https://nothing.community/t/glyph-sdk) for the 25 × 
 - **Settings with live preview**: an icon for each setting, a city picker when several places match, language, layout, °C/°F, 12/24 h, weather update interval, battery style, what to show, brightness and night hours.
 - **Icon gallery**: every weather icon, moon phase and eclipse in one list; tap one to see it on the matrix.
 - **Languages**: English, Spanish and Simplified Chinese, following the phone or chosen in the app.
+- **Home screen widgets** drawn in dots like the matrix, with the weather, the date, holiday icons and today's steps, together or split over several widgets. See [Widgets](#widgets).
 - **Always-on** support: the toy keeps updating while the screen is off.
 
 ## Requirements
@@ -67,6 +68,28 @@ The button at the bottom of the app shows the installed version. Tap it to look 
 
 Every change is applied to the matrix immediately. The refresh button next to *Updated …* fetches fresh weather right away.
 
+## Widgets
+
+![GlyphCast widgets](imgs/widget.png)
+
+Long press the home screen, open the widgets and add GlyphCast. The options open when you add it; to change them later, long press the widget and tap the edit button. Every widget keeps its own options, with a live preview:
+
+| Option | Choices |
+|---|---|
+| Weather | Icon and temperature, also with the high and low, icon only, temperature only, or hidden |
+| Date | Hidden, or as 24/12, 24 DEC, THU 24 or THU 24 DEC; the order of day and month follows the phone |
+| Holiday icons | A small icon on holidays and nothing the rest of the year (shown by default) |
+| Steps | Today's steps with a walking figure, bright when you have been walking in the last minutes (hidden by default) |
+| Background | Rounded square, or circle or pill, from solid to fully transparent |
+| Dots | Round or square, in white, black, red or a custom color; dark colors get a white background |
+
+- **Split it up**: hide what you don't need to have one widget for the weather, another for the date and another for the steps.
+- **Resize it**: the background always fills the widget and the content is made as big as fits. When the widget is wide enough, the weather lines up in a row.
+- **Holidays**: Christmas (20–26 December), New Year (31 December and 1 January), Epiphany (5–6 January), Valentine's Day (14 February), Easter (Good Friday to Easter Monday) and Halloween (29–31 October). The longer ones change icon every day. A widget with only holiday icons is invisible the rest of the year.
+- **Steps** come from Health Connect, where Android 14 counts them itself if the system is up to date. Android asks for permission to read them, also in the background. Unless another app already saves your steps there, the count starts when you grant it.
+- **Updates**: the weather about every 30 minutes, whether or not GlyphCast is the selected toy, and the steps about every 5 minutes while the phone is awake.
+- Tap a widget to open the app.
+
 ## Build
 
 The APK is built **without Android Studio or Gradle**. A single Node.js script drives Google's command-line build tools directly.
@@ -88,7 +111,7 @@ build.cmd
 ./build.sh
 ```
 
-The scripts check the prerequisites and run `node build.mjs`. The result is `bin/glyphcast.apk`, about 90 KB.
+The scripts check the prerequisites and run `node build.mjs`. The result is `bin/glyphcast.apk`, about 120 KB.
 
 ### What the build downloads
 
@@ -128,10 +151,10 @@ The keystore password defaults to a fixed value in `build.mjs`, which is fine fo
 ## Project structure
 
 ```
-AndroidManifest.xml        App, Glyph Toy service and permissions (internet + Glyph)
+AndroidManifest.xml        App, Glyph Toy service and permissions (internet, Glyph and optional steps)
 build.mjs                  Build pipeline (download tools, compile, dex, sign)
 build.cmd / build.sh       Wrappers that check prerequisites and run the build
-res/                       Strings (en, es, zh), button icons, toy preview, locale config
+res/                       Strings (en, es, zh), button icons, toy and widget previews, widget layout, locale config
 src/app/glyphcast/
   Face.java                Pure-Java renderer: the scene → 25 × 25 brightness values
   Weather.java             Open-Meteo client, settings and scene assembly
@@ -139,11 +162,18 @@ src/app/glyphcast/
   Pocket.java              Proximity + accelerometer pocket detection
   Ticker.java              Minute tick receiver
   Version.java             Version comparison for the update check
-  MainActivity.java        Settings screen, built in code
+  Screen.java              Look shared by both settings screens, built in code
+  MainActivity.java        Settings screen
   MatrixView.java          On-screen matrix preview
+  WeatherWidget.java       Home screen widget
+  WidgetJob.java           Weather download for the widget
+  Steps.java               Today's steps from Health Connect
+  StepsPrivacy.java        What the app does with the steps, opened from the permission screen
+  WidgetSettings.java      Options of each widget, with a live preview
   BrightnessListener.java  Brightness slider
 test/FaceCheck.java        Renderer checks, run by the build
 imgs/preview.png           Preview of the matrix
+imgs/widget.png            Preview of the widgets
 LICENSE.md                 PolyForm Noncommercial License 1.0.0
 ```
 
@@ -154,12 +184,13 @@ LICENSE.md                 PolyForm Noncommercial License 1.0.0
 - When GlyphCast is selected, the system binds `ToyService`. The service draws a frame on each minute tick, on the Always-on event and whenever a setting changes. It draws faster only while something moves: the battery bar while charging, and the weather icon or a low battery while the screen is on. Turning the screen on or off starts or stops the icon animation straight away.
 - Weather comes from [Open-Meteo](https://open-meteo.com) every 15, 30 or 60 minutes (30 by default); if the phone is offline, it retries after 5 minutes. A single small request returns the current conditions, the rain for the next hour in 15-minute steps, and today's high and low. Weather older than 3 hours is hidden.
 - The moon phase and the eclipses need no connection: the phase is computed from the date, and the eclipse dates are built in. A solar eclipse shows for two hours either side of its peak whenever it is day at your city, without checking whether its path crosses it; a lunar eclipse shows during its partial phase whenever it is night, which is when the moon is up.
-- Each frame lights about 100 of the 489 LEDs, and the app does no work while the toy is not selected, so the battery impact is minimal.
+- Each frame lights about 100 of the 489 LEDs, and the app does no work while the toy is not selected and there are no widgets, so the battery impact is minimal.
 
 ## Privacy
 
 - GlyphCast does not ask for location permission. You type a city, and only its coordinates are sent to Open-Meteo to get the weather.
 - The app contacts GitHub only when you tap *Check for updates*.
+- Steps are off by default. If you turn them on for a widget, GlyphCast asks for permission to read them from Health Connect, also in the background. The count stays on the phone and is only used to draw the widget.
 - There are no accounts, analytics or ads. Settings stay on the phone and are left out of Android's cloud backup.
 
 ## Licenses and credits
