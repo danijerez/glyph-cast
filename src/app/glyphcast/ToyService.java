@@ -5,9 +5,8 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.hardware.SensorManager;
+import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -16,20 +15,23 @@ import android.os.Messenger;
 import android.util.Log;
 import com.nothing.ketchum.Glyph;
 import com.nothing.ketchum.GlyphException;
-import com.nothing.ketchum.GlyphMatrixFrame;
 import com.nothing.ketchum.GlyphMatrixManager;
-import com.nothing.ketchum.GlyphMatrixObject;
 import com.nothing.ketchum.GlyphToy;
 
 public class ToyService extends Service implements GlyphMatrixManager.Callback {
   private final Handler handler = new Handler(Looper.getMainLooper(), this::onMessage);
   private final Messenger messenger = new Messenger(handler);
   private final Ticker ticker = new Ticker();
-  private final SharedPreferences.OnSharedPreferenceChangeListener changed = (prefs, key) -> render();
   private GlyphMatrixManager manager;
   private boolean connected;
   private static final long DETAIL = 5000;
+  private static final int MATRIX_MAX = 4095; // the matrix takes 12-bit levels
   private final Runnable animate = this::render;
+  private final SharedPreferences.OnSharedPreferenceChangeListener changed = (prefs, key) -> {
+    if (Weather.POCKET.equals(key)) watchPocket();
+    handler.removeCallbacks(animate); // one weather update changes many keys: draw once
+    handler.post(animate);
+  };
   private final Runnable hideDetail = () -> {
     detail = false;
     render();
@@ -45,10 +47,12 @@ public class ToyService extends Service implements GlyphMatrixManager.Callback {
     filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
     filter.addAction(Intent.ACTION_SCREEN_ON); // start or stop the icon animation with the screen
     filter.addAction(Intent.ACTION_SCREEN_OFF);
+    filter.addAction(BatteryManager.ACTION_CHARGING); // start or stop the battery sweep with the charger
+    filter.addAction(BatteryManager.ACTION_DISCHARGING);
     registerReceiver(ticker, filter);
     Weather.prefs(this).registerOnSharedPreferenceChangeListener(changed);
     pocket = new Pocket(getSystemService(SensorManager.class), this::render);
-    pocket.start();
+    watchPocket();
     manager = GlyphMatrixManager.getInstance(getApplicationContext());
     manager.init(this);
     return messenger.getBinder();
@@ -83,6 +87,11 @@ public class ToyService extends Service implements GlyphMatrixManager.Callback {
     connected = false;
   }
 
+  private void watchPocket() {
+    if (Weather.prefs(this).getBoolean(Weather.POCKET, true)) pocket.start();
+    else pocket.stop();
+  }
+
   void tick() {
     pocket.check();
     render();
@@ -113,18 +122,13 @@ public class ToyService extends Service implements GlyphMatrixManager.Callback {
   private void render() {
     handler.removeCallbacks(animate);
     if (!connected) return;
-    boolean hidden = pocket.inside() && Weather.prefs(this).getBoolean(Weather.POCKET, true);
-    long interval = hidden || detail ? 0 : Weather.interval(this);
-    if (interval > 0) handler.postDelayed(animate, interval - System.currentTimeMillis() % interval);
-    else if (!hidden && !detail && Weather.sampleLeft(this) > 0) handler.postDelayed(animate, Weather.sampleLeft(this));
-    int[] levels = hidden ? new int[Face.SIZE * Face.SIZE] : detail ? Weather.detail(this) : Weather.frame(this);
-    Bitmap bitmap = Bitmap.createBitmap(Face.SIZE, Face.SIZE, Bitmap.Config.ARGB_8888);
-    for (int i = 0; i < levels.length; i++) {
-      bitmap.setPixel(i % Face.SIZE, i / Face.SIZE, Color.rgb(levels[i], levels[i], levels[i]));
-    }
+    Weather.Frame frame = pocket.inside() ? new Weather.Frame(new int[Face.SIZE * Face.SIZE], 0)
+        : detail ? new Weather.Frame(Weather.detail(this), 0) : Weather.frame(this);
+    if (frame.next() > 0) handler.postDelayed(animate, frame.next());
+    int[] levels = frame.pixels();
+    for (int i = 0; i < levels.length; i++) levels[i] = levels[i] * MATRIX_MAX / 255;
     try {
-      GlyphMatrixObject object = new GlyphMatrixObject.Builder().setImageSource(bitmap).build();
-      manager.setMatrixFrame(new GlyphMatrixFrame.Builder().addTop(object).build(this).render());
+      manager.setMatrixFrame(levels);
     } catch (GlyphException | RuntimeException rejected) {
       Log.w("GlyphCast", "Frame rejected", rejected);
     }

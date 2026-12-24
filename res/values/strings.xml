@@ -27,8 +27,9 @@
   <string name="minutes_30">30 min</string>
   <string name="hour_1">1 h</string>
   <string name="battery_style">Battery style</string>
-  <string name="zigzag">Zigzag</string>
-  <string name="dots">Dots</string>
+  <string name="check_update">Version %1$s · Check for updates</string>
+  <string name="up_to_date">Version %1$s is up to date</string>
+  <string name="download_update">Download version %1$s</string>
   <string name="show_time">Show the time</string>
   <string name="show_weather">Weather</string>
   <string name="show_battery">Battery</string>
@@ -46,13 +47,21 @@
   <string name="brightness">Brightness</string>
   <string name="activate">Add to Glyph Toys</string>
   <string name="no_toys">Open Settings › Glyph Interface › Glyph Toys</string>
-  <string name="long_press">Hold the Glyph Button: today\'s high and low</string>
+  <string name="long_press">Hold the Glyph Button: today\'s high and low, and the battery</string>
   <string name="credit">Weather data by Open-Meteo</string>
   <string name="updated">Updated %1$s</string>
   <string name="weather_icons">Weather icons</string>
   <string name="preview_icons">Preview icons</string>
   <string name="cloudy_moon">%1$s with clouds</string>
   <string name="showers_moon">%1$s with showers</string>
+  <string-array name="battery_styles">
+    <item>Zigzag</item>
+    <item>Dots</item>
+    <item>Line</item>
+    <item>Blocks</item>
+    <item>Battery</item>
+    <item>In the time</item>
+  </string-array>
   <string-array name="icon_names">
     <item>Clear</item>
     <item>Partly cloudy</item>

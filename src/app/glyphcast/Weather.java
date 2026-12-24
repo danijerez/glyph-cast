@@ -33,7 +33,7 @@ final class Weather {
   static final String SHOW_RAIN = "show_rain";
   static final String SHOW_TEMPERATURE = "show_temperature";
   static final String REFRESH_EVERY = "refresh_every";
-  static final String BATTERY_ZIGZAG = "battery_zigzag";
+  static final String BATTERY_STYLE = "battery_style";
   static final String NIGHT = "night";
   static final String LAYOUT = "layout";
   static final String POCKET = "pocket";
@@ -57,6 +57,9 @@ final class Weather {
 
   private Weather() {}
 
+  // next: milliseconds until the picture changes on its own, 0 when it stays still
+  record Frame(int[] pixels, long next) {}
+
   record Place(String name, String detail, double latitude, double longitude) {}
 
   static SharedPreferences prefs(Context context) {
@@ -77,14 +80,15 @@ final class Weather {
     return places;
   }
 
-  static void choose(Context context, Place place) {
+  // synchronized with refresh, so a request still running for the old city cannot overwrite the new one
+  static synchronized boolean choose(Context context, Place place) {
     prefs(context).edit()
         .putFloat("lat", (float) place.latitude())
         .putFloat("lon", (float) place.longitude())
         .putString("place", place.name())
         .remove("updated")
         .commit();
-    refresh(context);
+    return refresh(context);
   }
 
   private static String label(String... parts) {
@@ -100,7 +104,7 @@ final class Weather {
         && (!prefs.contains("max") || now - prefs.getLong("updated", 0) > REFRESH_MINUTES[prefs.getInt(REFRESH_EVERY, REFRESH_DEFAULT)] * 60000L);
   }
 
-  static boolean refresh(Context context) {
+  static synchronized boolean refresh(Context context) {
     SharedPreferences prefs = prefs(context);
     if (!prefs.contains("lat")) return false;
     try {
@@ -141,24 +145,44 @@ final class Weather {
     boolean twelve = clock == CLOCK_12 || (clock == CLOCK_AUTO && !DateFormat.is24HourFormat(context));
     if (twelve) hour = hour % 12 == 0 ? 12 : hour % 12;
     boolean weather = fresh(context) && prefs.getBoolean(SHOW_WEATHER, true);
-    BatteryManager manager = context.getSystemService(BatteryManager.class);
-    int battery = prefs.getBoolean(SHOW_BATTERY, true) ? manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) : -1;
     boolean day = prefs.getBoolean("day", true);
     int eclipse = Face.eclipse(now.getTimeInMillis(), day);
+    double moon = Face.moonPhase(now.getTimeInMillis());
+    if (prefs.getFloat("lat", 0) < 0) moon = 1 - moon; // the southern hemisphere sees the moon mirrored
+    boolean charging = context.getSystemService(BatteryManager.class).isCharging();
+    boolean still = !charging && !context.getSystemService(PowerManager.class).isInteractive(); // tick 0: nothing moves
     return new Face.Scene(hour, now.get(Calendar.MINUTE), weather ? degrees(prefs, "celsius") : null,
-        eclipse >= 0 ? eclipse : Face.kind(prefs.getInt("code", 0)), day, Face.moonPhase(now.getTimeInMillis()),
-        battery, manager.isCharging(), weather && prefs.getBoolean(SHOW_RAIN, true) && prefs.getBoolean("rain_soon", false),
-        System.currentTimeMillis() / Face.FRAME, prefs.getInt(LAYOUT, Face.WEATHER_ON_TOP), twelve,
+        eclipse >= 0 ? eclipse : Face.kind(prefs.getInt("code", 0)), day, moon,
+        battery(context), charging, weather && prefs.getBoolean(SHOW_RAIN, true) && prefs.getBoolean("rain_soon", false),
+        still ? 0 : now.getTimeInMillis() / Face.FRAME, prefs.getInt(LAYOUT, Face.WEATHER_ON_TOP), twelve,
         !weather || prefs.getBoolean(SHOW_TIME, true),
         animates(context),
-        prefs.getBoolean(SHOW_TEMPERATURE, true), prefs.getBoolean(BATTERY_ZIGZAG, true));
+        prefs.getBoolean(SHOW_TEMPERATURE, true), batteryStyle(prefs));
   }
 
-  static int[] frame(Context context) {
-    if (sampleLeft(context) > 0) {
-      return dim(context, Face.sample(prefs(context).getInt(SAMPLE, 0), animates(context) ? System.currentTimeMillis() / Face.FRAME : -1));
+  // percentage, -1 when hidden
+  private static int battery(Context context) {
+    return prefs(context).getBoolean(SHOW_BATTERY, true)
+        ? context.getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) : -1;
+  }
+
+  // versions up to 2.5.0 stored zigzag or dots as a boolean
+  static int batteryStyle(SharedPreferences prefs) {
+    return prefs.getInt(BATTERY_STYLE, prefs.getBoolean("battery_zigzag", true) ? Face.ZIGZAG : Face.DOTS);
+  }
+
+  static Frame frame(Context context) {
+    long now = System.currentTimeMillis();
+    long left = prefs(context).getLong(SAMPLE_UNTIL, 0) - now;
+    if (left > 0) { // a gallery icon being shown
+      int sample = prefs(context).getInt(SAMPLE, 0);
+      boolean animate = animates(context);
+      long next = animate && Face.sampleMoves(sample) ? Math.min(left, Face.FRAME - now % Face.FRAME) : left;
+      return new Frame(dim(context, Face.sample(sample, animate ? now / Face.FRAME : -1)), next);
     }
-    return dim(context, Face.draw(scene(context)));
+    Face.Scene scene = scene(context);
+    long interval = scene.tick() == 0 ? 0 : Face.interval(scene);
+    return new Frame(dim(context, Face.draw(scene)), interval > 0 ? interval - now % interval : 0);
   }
 
   // the icon animation runs only while the screen is on, to save battery
@@ -166,19 +190,9 @@ final class Weather {
     return prefs(context).getBoolean(ANIMATE, true) && context.getSystemService(PowerManager.class).isInteractive();
   }
 
-  // how often to redraw: every frame while something moves (the face, or a gallery icon being shown), 0 otherwise
-  static long interval(Context context) {
-    if (sampleLeft(context) > 0) return animates(context) && Face.sampleMoves(prefs(context).getInt(SAMPLE, 0)) ? Face.FRAME : 0;
-    return Face.interval(scene(context));
-  }
-
-  static long sampleLeft(Context context) {
-    return Math.max(0, prefs(context).getLong(SAMPLE_UNTIL, 0) - System.currentTimeMillis());
-  }
-
   static int[] detail(Context context) {
     SharedPreferences prefs = prefs(context);
-    return dim(context, Face.detail(degrees(prefs, "max"), degrees(prefs, "min")));
+    return dim(context, Face.detail(degrees(prefs, "max"), degrees(prefs, "min"), battery(context)));
   }
 
   private static int degrees(SharedPreferences prefs, String key) {
@@ -201,7 +215,7 @@ final class Weather {
     return pixels;
   }
 
-  private static JSONObject get(String url) throws Exception {
+  static JSONObject get(String url) throws Exception {
     HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
     connection.setConnectTimeout(TIMEOUT);
     connection.setReadTimeout(TIMEOUT);

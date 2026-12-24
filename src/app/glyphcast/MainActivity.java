@@ -1,18 +1,21 @@
 package app.glyphcast;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.LocaleManager;
 import android.app.TimePickerDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.LocaleList;
@@ -56,11 +59,16 @@ public class MainActivity extends Activity {
   private static final int ICON = 24;
   private static final int PILL_ICON = 18;
   private static final int SAMPLE_COLUMNS = 4;
+  private static final String LATEST = "https://api.github.com/repos/danijerez/glyph-cast/releases/latest";
+  private static final String APK = "https://github.com/danijerez/glyph-cast/releases/latest/download/glyphcast.apk";
   private static final String[] LANGUAGES = {"", "es", "en", "zh-CN"};
 
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final Runnable redraw = this::redraw;
-  private final SharedPreferences.OnSharedPreferenceChangeListener changed = (shared, key) -> redraw();
+  private final SharedPreferences.OnSharedPreferenceChangeListener changed = (shared, key) -> {
+    handler.removeCallbacks(redraw); // one weather update changes many keys: draw once
+    handler.post(redraw);
+  };
   private SharedPreferences prefs;
   private MatrixView preview;
   private EditText city;
@@ -163,9 +171,7 @@ public class MainActivity extends Activity {
     display.addView(setting(R.drawable.ic_refresh, R.string.refresh_every, choice(
         new int[] {R.string.minutes_15, R.string.minutes_30, R.string.hour_1}, null, prefs.getInt(Weather.REFRESH_EVERY, Weather.REFRESH_DEFAULT),
         index -> prefs.edit().putInt(Weather.REFRESH_EVERY, index).apply()), false));
-    display.addView(setting(R.drawable.ic_battery, R.string.battery_style, choice(
-        new int[] {R.string.zigzag, R.string.dots}, null, prefs.getBoolean(Weather.BATTERY_ZIGZAG, true) ? 0 : 1,
-        index -> prefs.edit().putBoolean(Weather.BATTERY_ZIGZAG, index == 0).apply()), false));
+    display.addView(setting(R.drawable.ic_battery, R.string.battery_style, batteryStyle(), false));
     display.addView(setting(R.drawable.ic_sun, R.string.brightness, brightness(), true));
     LinearLayout hours = row();
     hours.addView(hour(Weather.NIGHT_FROM, Weather.NIGHT_START));
@@ -174,9 +180,13 @@ public class MainActivity extends Activity {
     hours.addView(dash, new LinearLayout.LayoutParams(dp(GAP), LinearLayout.LayoutParams.WRAP_CONTENT));
     hours.addView(hour(Weather.NIGHT_TO, Weather.NIGHT_END));
     display.addView(setting(R.drawable.ic_moon, R.string.night_hours, hours, false));
-    LinearLayout gallery = gallery();
+    LinearLayout gallery = card();
+    gallery.setVisibility(View.GONE);
     TextView icons = chip(getString(R.string.preview_icons));
-    icons.setOnClickListener(view -> gallery.setVisibility(gallery.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+    icons.setOnClickListener(view -> {
+      if (gallery.getChildCount() == 0) fill(gallery); // built the first time it opens
+      gallery.setVisibility(gallery.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+    });
     display.addView(setting(R.drawable.ic_cloud, R.string.weather_icons, icons, false));
     page.addView(display, margins(match(), GAP));
     page.addView(gallery, margins(match(), GAP / 2));
@@ -199,6 +209,13 @@ public class MainActivity extends Activity {
     TextView credit = text(getString(R.string.credit), 12, MUTED, false);
     credit.setGravity(Gravity.CENTER);
     page.addView(credit, margins(match(), GAP));
+
+    TextView update = chip(getString(R.string.check_update, version()));
+    update.setOnClickListener(view -> checkUpdate(update));
+    LinearLayout.LayoutParams updateSize = margins(new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT), GAP);
+    updateSize.gravity = Gravity.CENTER_HORIZONTAL;
+    page.addView(update, updateSize);
 
     ScrollView scroll = new ScrollView(this);
     scroll.setBackgroundColor(BACKGROUND);
@@ -231,14 +248,12 @@ public class MainActivity extends Activity {
   private void redraw() {
     handler.removeCallbacks(redraw);
     if (!resumed) return;
-    preview.show(Weather.frame(this));
+    Weather.Frame frame = Weather.frame(this);
+    preview.show(frame.pixels());
     long time = prefs.getLong("updated", 0);
     updated.setText(time == 0 ? "" : getString(R.string.updated,
         DateUtils.getRelativeTimeSpanString(time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)));
-    long interval = Weather.interval(this);
-    long next = interval > 0 ? interval - System.currentTimeMillis() % interval : REDRAW;
-    long sample = Weather.sampleLeft(this);
-    handler.postDelayed(redraw, sample > 0 ? Math.min(next, sample) : next);
+    handler.postDelayed(redraw, frame.next() > 0 ? frame.next() : REDRAW);
   }
 
   private String label(String[] names, int index) {
@@ -249,9 +264,7 @@ public class MainActivity extends Activity {
     return sky == 0 ? moon : getString(sky == 1 ? R.string.cloudy_moon : R.string.showers_moon, moon);
   }
 
-  private LinearLayout gallery() {
-    LinearLayout gallery = card();
-    gallery.setVisibility(View.GONE);
+  private void fill(LinearLayout gallery) {
     String[] names = getResources().getStringArray(R.array.icon_names);
     LinearLayout line = null;
     for (int i = 0; i < Face.SAMPLES + (SAMPLE_COLUMNS - Face.SAMPLES % SAMPLE_COLUMNS) % SAMPLE_COLUMNS; i++) {
@@ -279,7 +292,6 @@ public class MainActivity extends Activity {
       }
       line.addView(cell, tileSize());
     }
-    return gallery;
   }
 
   private void search() {
@@ -297,6 +309,7 @@ public class MainActivity extends Activity {
       }
       List<Weather.Place> places = found;
       handler.post(() -> {
+        results.removeAllViews(); // two quick searches would otherwise list every city twice
         if (places == null) say(R.string.offline, ACCENT);
         else if (places.isEmpty()) say(R.string.not_found, ACCENT);
         else if (places.size() == 1) choose(places.get(0));
@@ -321,7 +334,9 @@ public class MainActivity extends Activity {
     results.removeAllViews();
     city.setText(place.name());
     say(0, MUTED);
-    new Thread(() -> Weather.choose(this, place)).start();
+    new Thread(() -> {
+      if (!Weather.choose(this, place)) handler.post(() -> say(R.string.offline, ACCENT));
+    }).start();
   }
 
   private void refresh(View button) {
@@ -337,6 +352,45 @@ public class MainActivity extends Activity {
         button.setEnabled(true);
         button.setAlpha(1);
         say(done ? 0 : R.string.offline, ACCENT);
+      });
+    }).start();
+  }
+
+  private String version() {
+    try {
+      return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+    } catch (PackageManager.NameNotFoundException impossible) {
+      throw new IllegalStateException(impossible);
+    }
+  }
+
+  // Asks GitHub only when tapped; the browser downloads the APK and Android installs it over this one.
+  private void checkUpdate(TextView button) {
+    button.setEnabled(false);
+    button.setText(R.string.searching);
+    new Thread(() -> {
+      String latest;
+      try {
+        latest = Weather.get(LATEST).getString("tag_name").replaceFirst("^v", "");
+      } catch (Exception offline) {
+        latest = null;
+      }
+      String found = latest;
+      handler.post(() -> {
+        button.setEnabled(true);
+        if (found == null) button.setText(R.string.offline);
+        else if (!Version.newer(found, version())) button.setText(getString(R.string.up_to_date, version()));
+        else {
+          button.setText(getString(R.string.download_update, found));
+          button.setBackground(round(ACCENT, CONTROL / 2));
+          button.setOnClickListener(view -> {
+            try {
+              startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APK)));
+            } catch (ActivityNotFoundException missing) {
+              button.setText(APK);
+            }
+          });
+        }
       });
     }).start();
   }
@@ -424,6 +478,21 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
     size.setMargins(dp(3), dp(3), dp(3), dp(3));
     return size;
+  }
+
+  private TextView batteryStyle() {
+    String[] names = getResources().getStringArray(R.array.battery_styles);
+    TextView chip = chip(names[Weather.batteryStyle(prefs)]);
+    chip.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_expand, 0);
+    chip.setCompoundDrawableTintList(ColorStateList.valueOf(MUTED));
+    chip.setCompoundDrawablePadding(dp(6));
+    chip.setOnClickListener(view -> new AlertDialog.Builder(this).setTitle(R.string.battery_style)
+        .setSingleChoiceItems(names, Weather.batteryStyle(prefs), (dialog, index) -> {
+          prefs.edit().putInt(Weather.BATTERY_STYLE, index).apply();
+          chip.setText(names[index]);
+          dialog.dismiss();
+        }).show());
+    return chip;
   }
 
   private TextView hour(String key, int fallback) {

@@ -24,7 +24,7 @@ const GLYPH_SDK = { url: 'https://github.com/Nothing-Developer-Programme/GlyphMa
 const R8 = { url: 'https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.13.25/r8-8.13.25.jar', file: join(SDK, 'r8-8.13.25.jar') }
 const MIN_SDK = 34
 const TARGET_SDK = 34
-const VERSION = { code: '18', name: '2.5.0' }
+const VERSION = { code: '19', name: '2.6.0' }
 const KEY = {
   file: process.env.GLYPHCAST_KEYSTORE ?? join(SDK, 'glyph.keystore'),
   alias: process.env.GLYPHCAST_KEY_ALIAS ?? 'glyph',
@@ -100,7 +100,7 @@ const androidJar = find(platform, 'android.jar')
 
 rmSync(BUILD, { recursive: true, force: true })
 for (const dir of ['aar', 'gen', 'classes', 'dex', 'test']) mkdirSync(join(BUILD, dir), { recursive: true })
-run('javac', ['--release', '17', '-d', join(BUILD, 'test'), join(ROOT, 'src', 'app', 'glyphcast', 'Face.java'), join(ROOT, 'test', 'FaceCheck.java')])
+run('javac', ['--release', '17', '-d', join(BUILD, 'test'), join(ROOT, 'src', 'app', 'glyphcast', 'Face.java'), join(ROOT, 'src', 'app', 'glyphcast', 'Version.java'), join(ROOT, 'test', 'FaceCheck.java')])
 run('java', ['-cp', join(BUILD, 'test'), 'app.glyphcast.FaceCheck'])
 extract(GLYPH_SDK.file, join(BUILD, 'aar'))
 const glyphJar = join(BUILD, 'aar', 'classes.jar')

@@ -17,6 +17,13 @@ public final class Face {
   public static final int KINDS = 12;
   public static final int WEATHER_ON_TOP = 0;
   public static final int TIME_ON_TOP = 1;
+  public static final int ZIGZAG = 0; // battery styles
+  public static final int DOTS = 1;
+  public static final int LINE = 2;
+  public static final int BLOCKS = 3;
+  public static final int CELL = 4;
+  public static final int DIGITS = 5; // the time itself, dimmed from the right
+  public static final int BATTERY_STYLES = 6;
   public static final long FRAME = 500;
   public static final int MOON_PHASES = 8;
   private static final int[] NIGHT_SAMPLES = {CLEAR, PARTLY, SHOWERS};
@@ -41,6 +48,8 @@ public final class Face {
     "2036-02-11T22:13:06Z 202", "2036-08-07T02:52:32Z 231", "2037-01-31T14:01:38Z 197", "2037-07-27T04:09:53Z 192",
     "2039-06-06T18:54:25Z 179", "2039-11-30T16:56:28Z 206", "2040-05-26T11:46:22Z 211", "2040-11-18T19:04:41Z 220"
   };
+  private static final long[][] SOLAR_WINDOWS = windows(SOLAR); // parsed once: this is checked on every frame
+  private static final long[][] LUNAR_WINDOWS = windows(LUNAR);
 
   private static final int[] HALF_WIDTHS = {3, 5, 7, 8, 9, 10, 10, 11, 11, 12, 12, 12, 12, 12, 12, 12, 11, 11, 10, 10, 9, 8, 7, 5, 3};
   private static final int TIME = 255;
@@ -54,20 +63,24 @@ public final class Face {
   private static final double MOON_RADIUS = 2.4;
   private static final double NEW_MOON_DAY = 10962.76;
   private static final double SYNODIC_MONTH = 29.530588853;
-  private static final int[][] BATTERY_ROW = {{14, 9}, {14, 10}}; // [zigzag, dotted][layout], between the weather and the time
+  private static final int[][] BATTERY_ROW = {{}, {14, 10}, {14, 9}, {13, 9}}; // [rows][layout], between the weather and the time
   private static final int BATTERY_ALONE_ROW = 22;
   private static final int BATTERY_HALF = 8; // 17 LEDs; battery() also keeps it one LED clear of the rim
-  // [zigzag battery, dotted battery, no battery][layout]: without the battery the weather and the time close up around the centre
+  // [battery in two or three rows, in one, no battery][layout]: without the battery the weather and the time close up around the centre
   private static final int[][] BAND_TOP = {{4, 12}, {4, 12}, {5, 11}};
   private static final int[][] TIME_TOP = {{17, 3}, {16, 4}, {15, 5}};
   private static final int GAP = 2;
   private static final int SWEEP = 65;
+  private static final int[] BAR_LEVELS = {TRACK, SWEEP, BATTERY}; // [charge()]
+  private static final int[] CELL_LEVELS = {0, SWEEP, TEMP};
+  private static final int[] DIGIT_LEVELS = {80, 150, TIME};
   private static final int LOW_BATTERY = 15;
   private static final int BLINK = 4;
   private static final int[] DROP_TOP = {0, 22}; // next to the weather: above it, or below it when the time is on top
   private static final int ALONE_ICON_TOP = 4;
   private static final int ALONE_TEMP_TOP = 14;
   private static final int DETAIL_TOP = 6;
+  private static final int DETAIL_TOP_BATTERY = 3;
   private static final int DETAIL_STEP = 8;
 
   private static final String[][] BIG = {
@@ -100,6 +113,7 @@ public final class Face {
   private static final String[] DROP = {".#.", "###", "###"};
   private static final String[] UP = {".#.", "###", ".#.", ".#.", ".#."};
   private static final String[] DOWN = {".#.", ".#.", ".#.", "###", ".#."};
+  private static final String[] CELL_ICON = {".#.", "###", "###", "###", "###"};
   private static final String[] NIGHT_CLOUD = {
     ".........",
     ".........",
@@ -119,8 +133,8 @@ public final class Face {
     "..#-----#",
     ".#------#",
     ".#######.",
-    "..+..+..+",
-    ".+..+..+."
+    "...+..+..",
+    "..+..+..."
   };
   private static final String[] SMALL_SUN = {"+.+.+", ".+++.", "+++++", ".+++.", "+.+.+"};
 
@@ -176,8 +190,8 @@ public final class Face {
       "#-------#",
       ".#######.",
       ".........",
-      "..+..+..+",
-      ".+..+..+.",
+      "...+..+..",
+      "..+..+...",
       "........."
     },
     {
@@ -212,7 +226,7 @@ public final class Face {
       ".........",
       ".+..+..+.",
       ".........",
-      "...+..+.."
+      "..+...+.."
     },
     {
       "....###..",
@@ -270,12 +284,20 @@ public final class Face {
 
   // Solar eclipses show by day, lunar ones by night (the moon is up when the sun is down); -1 when none.
   public static int eclipse(long millis, boolean day) {
-    for (String entry : day ? SOLAR : LUNAR) {
-      String[] parts = entry.split(" ");
-      long half = day ? SOLAR_HALF : Long.parseLong(parts[1]) * 30000L;
-      if (Math.abs(millis - java.time.Instant.parse(parts[0]).toEpochMilli()) <= half) return day ? SOLAR_ECLIPSE : LUNAR_ECLIPSE;
+    for (long[] window : day ? SOLAR_WINDOWS : LUNAR_WINDOWS) {
+      if (Math.abs(millis - window[0]) <= window[1]) return day ? SOLAR_ECLIPSE : LUNAR_ECLIPSE;
     }
     return -1;
+  }
+
+  // {greatest eclipse, half its duration}, in milliseconds
+  private static long[][] windows(String[] entries) {
+    long[][] windows = new long[entries.length][];
+    for (int i = 0; i < entries.length; i++) {
+      String[] parts = entries[i].split(" ");
+      windows[i] = new long[] {java.time.Instant.parse(parts[0]).toEpochMilli(), parts.length == 1 ? SOLAR_HALF : Long.parseLong(parts[1]) * 30000L};
+    }
+    return windows;
   }
 
   public static double moonPhase(long millis) {
@@ -285,7 +307,7 @@ public final class Face {
 
   public record Scene(int hour, int minute, Integer temperature, int kind, boolean day, double moon,
       int battery, boolean charging, boolean rainSoon, long tick, int layout, boolean twelve, boolean clock, boolean animate,
-      boolean showTemperature, boolean zigzag) {}
+      boolean showTemperature, int batteryStyle) {}
 
   public static long interval(Scene scene) {
     if (scene.animate() && scene.temperature() != null && (moves(scene.kind(), scene.day()) || drop(scene))) return FRAME;
@@ -301,15 +323,20 @@ public final class Face {
     int[] digits = {scene.twelve() && hour < 10 ? -1 : hour / 10, hour % 10, minute / 10, minute % 10}; // 12 h drops the leading zero
     Integer temperature = scene.temperature();
     boolean alone = temperature == null || !scene.clock();
+    int rows = switch (scene.battery() < 0 ? DIGITS : scene.batteryStyle()) {
+      case ZIGZAG -> 2;
+      case CELL -> 3;
+      case DIGITS -> 0;
+      default -> 1;
+    };
     if (temperature == null) { // the time alone, the battery right below it
-      int rows = scene.zigzag() ? 2 : 1;
-      int top = (SIZE + 1 - BIG[0].length - (scene.battery() < 0 ? 0 : 1 + rows)) / 2; // centre the time, with the battery if shown
-      clock(pixels, digits, BIG, top);
+      int top = (SIZE + 1 - BIG[0].length - (rows == 0 ? 0 : 1 + rows)) / 2; // centre the time, with the battery if shown
+      clock(pixels, scene, digits, BIG, top);
       battery(pixels, scene, top + BIG[0].length + 1, rows);
       return pixels;
     }
-    if (alone) battery(pixels, scene, BATTERY_ALONE_ROW, 1); // one dotted row: no room for the zigzag under the big temperature
-    else battery(pixels, scene, BATTERY_ROW[scene.zigzag() ? 0 : 1][scene.layout()], scene.zigzag() ? 2 : 1);
+    if (alone) battery(pixels, scene, BATTERY_ALONE_ROW, 1); // always one row: no room for more under the big temperature
+    else if (rows > 0) battery(pixels, scene, BATTERY_ROW[rows][scene.layout()], rows);
     int kind = scene.kind();
     boolean drop = drop(scene);
     int dropLevel = scene.animate() && scene.tick() / 2 % 2 == 1 ? SHADE : ICON; // the rain alert pulses
@@ -328,9 +355,9 @@ public final class Face {
       number(pixels, (SIZE - width) / 2, ALONE_TEMP_TOP, temperature, TEMP, BIG);
       return pixels;
     }
-    int mode = scene.battery() < 0 ? 2 : scene.zigzag() ? 0 : 1; // zigzag battery, dotted battery, no battery
+    int mode = Math.max(0, 2 - rows);
     int band = BAND_TOP[mode][scene.layout()];
-    clock(pixels, digits, SMALL, TIME_TOP[mode][scene.layout()]);
+    clock(pixels, scene, digits, SMALL, TIME_TOP[mode][scene.layout()]);
     if (drop) stamp(pixels, DROP, (SIZE - DROP[0].length()) / 2, DROP_TOP[scene.layout()], dropLevel);
     if (!scene.showTemperature()) { // the icon alone, centred in its band
       stamp(pixels, icon, (SIZE - icon[0].length()) / 2, band, ICON);
@@ -373,10 +400,14 @@ public final class Face {
     return rows;
   }
 
-  public static int[] detail(int max, int min) {
+  // battery: -1 leaves it out
+  public static int[] detail(int max, int min, int battery) {
     int[] pixels = new int[SIZE * SIZE];
-    extreme(pixels, UP, max, DETAIL_TOP, TIME);
-    extreme(pixels, DOWN, min, DETAIL_TOP + DETAIL_STEP, TEMP);
+    int top = battery < 0 ? DETAIL_TOP : DETAIL_TOP_BATTERY;
+    int step = battery < 0 ? DETAIL_STEP : DETAIL_STEP - 1;
+    extreme(pixels, UP, max, top, TIME);
+    extreme(pixels, DOWN, min, top + step, TEMP);
+    if (battery >= 0) extreme(pixels, CELL_ICON, battery, top + step * 2, BATTERY);
     return pixels;
   }
 
@@ -473,26 +504,50 @@ public final class Face {
     return rows;
   }
 
-  // rows 2: a zigzag, even LEDs on the first row and odd ones on the second; rows 1: every other LED
+  // 3 rows: a battery outline that fills up; 2: a zigzag, even LEDs on the first row and odd ones on the second;
+  // 1: every other LED, four blocks, or all of them for the other styles; 0: nothing, the time shows it
   private static void battery(int[] pixels, Scene scene, int row, int rows) {
-    if (scene.battery() < 0) return;
+    if (scene.battery() < 0 || rows == 0) return;
+    int style = scene.batteryStyle();
     int half = BATTERY_HALF;
     for (int y = row; y < row + rows; y++) half = Math.min(half, HALF_WIDTHS[y] - 1); // keep one LED clear of the rim
     int length = half * 2 + 1;
-    int lit = Math.max(1, Math.round(Math.min(100, scene.battery()) * length / 100f));
-    int sweep = scene.charging() ? (int) (scene.tick() % (length - lit + 1)) : 0;
-    boolean blink = !scene.charging() && scene.battery() <= LOW_BATTERY && scene.tick() / BLINK % 2 == 1;
-    for (int i = 0; i < length; i += 3 - rows) {
-      int level = i < lit ? (blink ? TRACK : BATTERY) : i < lit + sweep ? SWEEP : TRACK;
-      pixels[(row + i % rows) * SIZE + SIZE / 2 - half + i] = level;
+    int left = SIZE / 2 - half;
+    if (rows == 3) {
+      for (int y = 0; y < rows; y++) {
+        for (int x = 0; x < length; x++) {
+          boolean tip = x == length - 1;
+          boolean inner = y == 1 && x > 0 && x < length - 2;
+          if (tip ? y == 1 : !inner) pixels[(row + y) * SIZE + left + x] = FAINT;
+          else if (inner) pixels[(row + y) * SIZE + left + x] = CELL_LEVELS[charge(scene, x - 1, length - 3)];
+        }
+      }
+      return;
     }
+    if (rows == 1 && style == BLOCKS) {
+      int size = (length - 3) / 4;
+      left = SIZE / 2 - (size * 4 + 3) / 2;
+      for (int i = 0; i < size * 4; i++) pixels[row * SIZE + left + i + i / size] = BAR_LEVELS[charge(scene, i, size * 4)];
+      return;
+    }
+    int step = rows == 1 && (style == DOTS || style == ZIGZAG) ? 2 : 1;
+    for (int i = 0; i < length; i += step) pixels[(row + i % rows) * SIZE + left + i] = BAR_LEVELS[charge(scene, i, length)];
   }
 
-  private static void clock(int[] pixels, int[] digits, String[][] font, int top) {
+  // state of LED i of a bar: 0 empty, 1 swept while charging, 2 charged; the charged part blinks when low
+  private static int charge(Scene scene, int i, int length) {
+    int lit = Math.max(1, Math.round(Math.min(100, scene.battery()) * length / 100f));
+    if (i < lit) return !scene.charging() && scene.battery() <= LOW_BATTERY && scene.tick() / BLINK % 2 == 1 ? 0 : 2;
+    return scene.charging() && i < lit + (int) (scene.tick() % (length - lit + 1)) ? 1 : 0;
+  }
+
+  private static void clock(int[] pixels, Scene scene, int[] digits, String[][] font, int top) {
     int width = font[0][0].length();
     int height = font[0].length;
     int first = digits[0] < 0 ? 1 : 0;
-    int x = (SIZE - ((4 - first) * (width + 1) + 1)) / 2;
+    int length = (4 - first) * (width + 1) + 1;
+    int left = (SIZE - length) / 2;
+    int x = left;
     for (int i = first; i < 4; i++) {
       if (i == 2) {
         pixels[(top + height / 2 - 1) * SIZE + x] = TIME;
@@ -501,6 +556,13 @@ public final class Face {
       }
       stamp(pixels, font[digits[i]], x, top, TIME);
       x += width + 1;
+    }
+    if (scene.battery() < 0 || scene.batteryStyle() != DIGITS) return;
+    for (int y = top; y < top + height; y++) {
+      for (int i = 0; i < length; i++) {
+        int led = y * SIZE + left + i;
+        if (pixels[led] > 0) pixels[led] = DIGIT_LEVELS[charge(scene, i, length)];
+      }
     }
   }
 

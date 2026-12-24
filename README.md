@@ -10,12 +10,12 @@ GlyphCast is a [Glyph Toy](https://nothing.community/t/glyph-sdk) for the 25 × 
 
 - **Time, weather and battery** on one screen, with a mirrored "time on top" layout, or weather and battery alone with the time turned off; the temperature can be hidden too, leaving just the icon.
 - **Thin pixel weather icons**: sun, sun behind clouds, clouds, fog, rain, showers, snow, sleet, hail and storm.
-- **Real moon phase**, computed on the phone: a moon as big as the sun's disc on clear nights, peeking out from behind the cloud on partly cloudy and showery nights.
+- **Real moon phase**, computed on the phone and mirrored in the southern hemisphere: a moon as big as the sun's disc on clear nights, peeking out from behind the cloud on partly cloudy and showery nights.
 - **Eclipses**: solar eclipses by day and lunar eclipses by night replace the weather icon while they last, from NASA's tables up to 2040.
 - **Rain alert**: a small drop appears next to the weather when rain is expected within the next hour.
 - **Animated weather** while the screen is on: rain, hail and sleet fall, snow drifts down, fog slides, the sun twinkles, the storm bolt flickers and the rain alert pulses. With the screen off the matrix stays still to save battery.
-- **Today's high and low**: long press the Glyph Button to see them for 5 seconds.
-- **Battery bar**, as a zigzag or a dotted line, that sweeps while charging and blinks slowly below 15 %. Without it, the weather and the time close up around the centre.
+- **Today's high and low, and the battery percentage**: long press the Glyph Button to see them for 5 seconds.
+- **Battery bar**, in six styles (zigzag, dots, line, blocks, a battery outline, or the digits of the time dimming from the right), that sweeps while charging and blinks slowly at 15 % or less while the screen is on. Without it, the weather and the time close up around the centre.
 - **Night mode** that dims the matrix at night, from 23:00 to 07:00 by default.
 - **Pocket detection** that turns the matrix off in a pocket but keeps it on when the phone lies face down on a table.
 - **Settings with live preview**: an icon for each setting, a city picker when several places match, language, layout, °C/°F, 12/24 h, weather update interval, battery style, what to show, brightness and night hours.
@@ -56,12 +56,14 @@ Updates install over the previous version and keep your settings, **as long as t
 | Night | 35 % brightness during the night hours |
 | Pocket | Turn off in a pocket, based on proximity + orientation |
 | Animation | Animate the weather icon and the rain alert while the screen is on |
-| Battery style | Zigzag (two rows) or dots (one row) |
+| Battery style | Zigzag, dots, line, blocks (25 % each), battery outline, or in the time, whose digits dim from the right as the battery drains. With the time hidden, the outline and the time styles become a line and the zigzag becomes dots |
 | Brightness | 20–100 % |
 | Night hours | Start and end time for night dimming, 23:00–07:00 by default |
 | Weather icons | *Preview icons* opens a list of every icon with its name; tap one to show it, animated, for 5 seconds on the preview and on the matrix |
 
 Time, weather, temperature, battery, rain, animation, night and pocket are the eight tiles below the preview; long press any icon to see what it does.
+
+The button at the bottom of the app shows the installed version. Tap it to look for a newer release on GitHub, and tap it again to download the APK in the browser.
 
 Every change is applied to the matrix immediately. The refresh button next to *Updated …* fetches fresh weather right away.
 
@@ -136,6 +138,7 @@ src/app/glyphcast/
   ToyService.java          Glyph Toy service: lifecycle, minute ticks, AOD, long press, animation
   Pocket.java              Proximity + accelerometer pocket detection
   Ticker.java              Minute tick receiver
+  Version.java             Version comparison for the update check
   MainActivity.java        Settings screen, built in code
   MatrixView.java          On-screen matrix preview
   BrightnessListener.java  Brightness slider
@@ -148,7 +151,7 @@ LICENSE.md                 PolyForm Noncommercial License 1.0.0
 
 ## How it works
 
-- When GlyphCast is selected, the system binds `ToyService`. The service draws a frame on each minute tick, on the Always-on event and whenever a setting changes. It draws faster only while something moves: the battery bar while charging or low, and the weather icon while the screen is on. Turning the screen on or off starts or stops the icon animation straight away.
+- When GlyphCast is selected, the system binds `ToyService`. The service draws a frame on each minute tick, on the Always-on event and whenever a setting changes. It draws faster only while something moves: the battery bar while charging, and the weather icon or a low battery while the screen is on. Turning the screen on or off starts or stops the icon animation straight away.
 - Weather comes from [Open-Meteo](https://open-meteo.com) every 15, 30 or 60 minutes (30 by default); if the phone is offline, it retries after 5 minutes. A single small request returns the current conditions, the rain for the next hour in 15-minute steps, and today's high and low. Weather older than 3 hours is hidden.
 - The moon phase and the eclipses need no connection: the phase is computed from the date, and the eclipse dates are built in. A solar eclipse shows for two hours either side of its peak whenever it is day at your city, without checking whether its path crosses it; a lunar eclipse shows during its partial phase whenever it is night, which is when the moon is up.
 - Each frame lights about 100 of the 489 LEDs, and the app does no work while the toy is not selected, so the battery impact is minimal.
@@ -156,7 +159,8 @@ LICENSE.md                 PolyForm Noncommercial License 1.0.0
 ## Privacy
 
 - GlyphCast does not ask for location permission. You type a city, and only its coordinates are sent to Open-Meteo to get the weather.
-- There are no accounts, analytics or ads. Settings stay on the phone.
+- The app contacts GitHub only when you tap *Check for updates*.
+- There are no accounts, analytics or ads. Settings stay on the phone and are left out of Android's cloud backup.
 
 ## Licenses and credits
 

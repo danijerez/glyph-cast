@@ -23,27 +23,49 @@ public final class FaceCheck {
     double phase = Face.moonPhase(FULL_MOON);
     check(Math.abs(phase - 0.5) < 0.03, "moon phase " + phase);
 
+    int[] north = Face.draw(new Face.Scene(23, 0, 8, Face.CLEAR, false, 0.2, -1, false, false, 0, Face.WEATHER_ON_TOP, false, false, false, false, Face.ZIGZAG));
+    int[] south = Face.draw(new Face.Scene(23, 0, 8, Face.CLEAR, false, 1 - 0.2, -1, false, false, 0, Face.WEATHER_ON_TOP, false, false, false, false, Face.ZIGZAG));
+    for (int i = 0; i < north.length; i++) {
+      check(north[i] == south[i / Face.SIZE * Face.SIZE + Face.SIZE - 1 - i % Face.SIZE], "the southern moon mirrors the northern one");
+    }
+
     for (int layout : new int[] {Face.WEATHER_ON_TOP, Face.TIME_ON_TOP}) {
       for (Integer temperature : new Integer[] {null, -40, -5, 0, 21, 104}) {
         for (int kind = Face.CLEAR; kind < Face.KINDS; kind++) {
           for (int battery : new int[] {-1, 0, 10, 100}) {
             for (boolean clock : new boolean[] {true, false}) {
-              inside(Face.draw(new Face.Scene(23, 59, temperature, kind, kind % 2 == 0, 0.3, battery, battery == 10, true, 3, layout, false, clock, false, true, true)));
+              inside(Face.draw(new Face.Scene(23, 59, temperature, kind, kind % 2 == 0, 0.3, battery, battery == 10, true, 3, layout, false, clock, false, true, Face.ZIGZAG)));
               for (int tick = 0; tick < 8; tick++) {
-                inside(Face.draw(new Face.Scene(23, 59, temperature, kind, kind % 2 == 0, 0.3, battery, false, true, tick, layout, false, clock, true, true, true)));
+                inside(Face.draw(new Face.Scene(23, 59, temperature, kind, kind % 2 == 0, 0.3, battery, false, true, tick, layout, false, clock, true, true, Face.ZIGZAG)));
               }
             }
           }
         }
       }
     }
-    inside(Face.detail(-12, 35));
+    for (int battery : new int[] {-1, 0, 7, 100}) {
+      inside(Face.detail(104, -12, battery));
+      inside(Face.detail(-12, -40, battery));
+    }
     for (int layout : new int[] {Face.WEATHER_ON_TOP, Face.TIME_ON_TOP}) {
       for (Integer temperature : new Integer[] {null, -12, 21}) {
         for (boolean clock : new boolean[] {true, false}) {
-          inside(Face.draw(new Face.Scene(9, 41, temperature, Face.RAIN, true, 0, 60, true, true, 5, layout, false, clock, true, true, false)));
+          inside(Face.draw(new Face.Scene(9, 41, temperature, Face.RAIN, true, 0, 60, true, true, 5, layout, false, clock, true, true, Face.DOTS)));
         }
       }
+    }
+    for (int kind : new int[] {Face.RAIN, Face.SNOW, Face.SHOWERS, Face.HAIL, Face.SLEET}) { // icon box: rows and columns 8 to 16
+      int[] icon = Face.sample(kind, -1);
+      int from = Face.SIZE;
+      int to = 0;
+      for (int y = kind == Face.SHOWERS ? 15 : 13; y <= 16; y++) {
+        for (int x = 0; x < Face.SIZE; x++) {
+          if (icon[y * Face.SIZE + x] == 0) continue;
+          from = Math.min(from, x);
+          to = Math.max(to, x);
+        }
+      }
+      check(from + to == Face.SIZE - 1, "kind " + kind + " falls off centre: " + from + ".." + to);
     }
     for (int i = 0; i < Face.SAMPLES; i++) {
       int[] sample = Face.sample(i, -1);
@@ -52,7 +74,7 @@ public final class FaceCheck {
       check(java.util.Arrays.stream(sample).anyMatch(level -> level > 0), "sample " + i + " is empty");
     }
 
-    int[] twelve = Face.draw(new Face.Scene(8, 8, null, Face.CLEAR, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, true, true, false, true, true));
+    int[] twelve = Face.draw(new Face.Scene(8, 8, null, Face.CLEAR, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, true, true, false, true, Face.ZIGZAG));
     int left = Face.SIZE;
     int right = 0;
     for (int i = 0; i < twelve.length; i++) {
@@ -62,32 +84,81 @@ public final class FaceCheck {
     }
     check(Math.abs(left - (Face.SIZE - 1 - right)) <= 1, "12 h clock off centre: " + left + ".." + right);
 
-    int[] untimed = Face.draw(new Face.Scene(12, 0, 21, Face.CLEAR, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, false, false, true, true));
-    int[] timed = Face.draw(new Face.Scene(12, 0, 21, Face.CLEAR, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, true, false, true, true));
+    int[] untimed = Face.draw(new Face.Scene(12, 0, 21, Face.CLEAR, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, false, false, true, Face.ZIGZAG));
+    int[] timed = Face.draw(new Face.Scene(12, 0, 21, Face.CLEAR, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, true, false, true, Face.ZIGZAG));
     check(!java.util.Arrays.equals(untimed, timed), "hiding the time changes the face");
 
-    Face.Scene low = new Face.Scene(12, 0, null, Face.CLEAR, true, 0, 10, false, false, 0, Face.WEATHER_ON_TOP, false, true, false, true, true);
+    Face.Scene low = new Face.Scene(12, 0, null, Face.CLEAR, true, 0, 10, false, false, 0, Face.WEATHER_ON_TOP, false, true, false, true, Face.ZIGZAG);
     check(Face.interval(low) == Face.FRAME * 4, "low battery blinks slowly");
 
     for (int kind : new int[] {Face.RAIN, Face.SNOW, Face.FOG, Face.CLEAR, Face.SHOWERS}) {
-      int[] first = Face.draw(new Face.Scene(12, 0, 21, kind, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, true, true, true, true));
-      int[] later = Face.draw(new Face.Scene(12, 0, 21, kind, true, 0, -1, false, false, 3, Face.WEATHER_ON_TOP, false, true, true, true, true));
-      int[] still = Face.draw(new Face.Scene(12, 0, 21, kind, true, 0, -1, false, false, 2, Face.WEATHER_ON_TOP, false, true, false, true, true));
+      int[] first = Face.draw(new Face.Scene(12, 0, 21, kind, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, true, true, true, Face.ZIGZAG));
+      int[] later = Face.draw(new Face.Scene(12, 0, 21, kind, true, 0, -1, false, false, 3, Face.WEATHER_ON_TOP, false, true, true, true, Face.ZIGZAG));
+      int[] still = Face.draw(new Face.Scene(12, 0, 21, kind, true, 0, -1, false, false, 2, Face.WEATHER_ON_TOP, false, true, false, true, Face.ZIGZAG));
       check(!java.util.Arrays.equals(first, later), "kind " + kind + " animates");
-      check(java.util.Arrays.equals(still, Face.draw(new Face.Scene(12, 0, 21, kind, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, true, false, true, true))),
+      check(java.util.Arrays.equals(still, Face.draw(new Face.Scene(12, 0, 21, kind, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, true, false, true, Face.ZIGZAG))),
           "kind " + kind + " stays still without animation");
     }
     for (boolean clock : new boolean[] {true, false}) {
       for (int layout : new int[] {Face.WEATHER_ON_TOP, Face.TIME_ON_TOP}) {
-        int[] bare = Face.draw(new Face.Scene(12, 0, -12, Face.SNOW, true, 0, 50, false, true, 0, layout, false, clock, false, false, true));
-        int[] full = Face.draw(new Face.Scene(12, 0, -12, Face.SNOW, true, 0, 50, false, true, 0, layout, false, clock, false, true, true));
+        int[] bare = Face.draw(new Face.Scene(12, 0, -12, Face.SNOW, true, 0, 50, false, true, 0, layout, false, clock, false, false, Face.ZIGZAG));
+        int[] full = Face.draw(new Face.Scene(12, 0, -12, Face.SNOW, true, 0, 50, false, true, 0, layout, false, clock, false, true, Face.ZIGZAG));
         inside(bare);
         check(!java.util.Arrays.equals(bare, full), "hiding the temperature changes the face");
       }
     }
-    Face.Scene moving =new Face.Scene(12, 0, 21, Face.RAIN, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, true, true, true, true);
-    Face.Scene cloudy = new Face.Scene(12, 0, 21, Face.CLOUD, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, true, true, true, true);
+    Face.Scene moving = new Face.Scene(12, 0, 21, Face.RAIN, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, true, true, true, Face.ZIGZAG);
+    Face.Scene cloudy = new Face.Scene(12, 0, 21, Face.CLOUD, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, true, true, true, Face.ZIGZAG);
     check(Face.interval(moving) == Face.FRAME && Face.interval(cloudy) == 0, "only moving icons redraw every frame");
+    check(Version.newer("v2.10.0", "2.9.0") && Version.newer("2.5.1", "2.5") && !Version.newer("v2.5.0", "2.5.0") && !Version.newer("2.4.9", "2.5.0"), "version order");
+    for (int style = 0; style < Face.BATTERY_STYLES; style++) {
+      for (boolean clock : new boolean[] {true, false}) {
+        for (int layout : new int[] {Face.WEATHER_ON_TOP, Face.TIME_ON_TOP}) {
+          for (Integer temperature : new Integer[] {null, -12, 21}) {
+            for (boolean shortHour : new boolean[] {true, false}) {
+              String name = "battery style " + style + " clock " + clock + " layout " + layout + " temperature " + temperature;
+              int light = 0;
+              for (int battery = 20; battery <= 100; battery += 20) { // more charge, more light
+                int[] face = Face.draw(new Face.Scene(8, 48, temperature, Face.CLOUD, true, 0, battery, false, false, 0, layout, shortHour, clock, false, true, style));
+                inside(face);
+                int sum = java.util.Arrays.stream(face).sum();
+                check(sum > light, name + " does not grow at " + battery);
+                light = sum;
+              }
+              int[] drained = Face.draw(new Face.Scene(8, 48, temperature, Face.CLOUD, true, 0, 10, false, false, 0, layout, shortHour, clock, false, true, style));
+              int[] blink = Face.draw(new Face.Scene(8, 48, temperature, Face.CLOUD, true, 0, 10, false, false, 4, layout, shortHour, clock, false, true, style));
+              int[] sweep = Face.draw(new Face.Scene(8, 48, temperature, Face.CLOUD, true, 0, 10, true, false, 4, layout, shortHour, clock, false, true, style));
+              inside(sweep);
+              check(!java.util.Arrays.equals(drained, blink) && !java.util.Arrays.equals(drained, sweep), name + " does not blink or sweep");
+            }
+          }
+        }
+      }
+    }
+    int[] plain = Face.draw(new Face.Scene(20, 48, 21, Face.CLOUD, true, 0, -1, false, false, 0, Face.WEATHER_ON_TOP, false, true, false, true, Face.LINE));
+    int[] dimmed = Face.draw(new Face.Scene(20, 48, 21, Face.CLOUD, true, 0, 5, false, false, 4, Face.WEATHER_ON_TOP, false, true, false, true, Face.DIGITS));
+    for (int i = 0; i < plain.length; i++) check(plain[i] > 0 == dimmed[i] > 0, "the time stays complete with a low battery");
+    for (boolean clock : new boolean[] {true, false}) {
+      for (int layout : new int[] {Face.WEATHER_ON_TOP, Face.TIME_ON_TOP}) {
+        for (Integer temperature : new Integer[] {null, -12, 21}) {
+          Face.Scene none = new Face.Scene(20, 48, temperature, Face.RAIN, true, 0, 0, false, true, 0, layout, false, clock, false, true, Face.LINE);
+          Face.Scene full = new Face.Scene(20, 48, temperature, Face.RAIN, true, 0, 100, false, true, 0, layout, false, clock, false, true, Face.LINE);
+          int[] empty = Face.draw(none);
+          int[] charged = Face.draw(full);
+          inside(charged);
+          int first = -1;
+          int last = -1;
+          int changed = 0;
+          for (int i = 0; i < charged.length; i++) {
+            if (empty[i] == charged[i]) continue;
+            if (first < 0) first = i;
+            last = i;
+            changed++;
+          }
+          check(changed > 10 && last - first + 1 == changed && first / Face.SIZE == last / Face.SIZE, "the battery line has no gaps");
+        }
+      }
+    }
     System.out.println("Face checks passed");
   }
 

@@ -22,8 +22,9 @@
   <string name="minutes_30">30 min</string>
   <string name="hour_1">1 h</string>
   <string name="battery_style">Estilo de batería</string>
-  <string name="zigzag">Zigzag</string>
-  <string name="dots">Puntos</string>
+  <string name="check_update">Versión %1$s · Buscar actualizaciones</string>
+  <string name="up_to_date">La versión %1$s está al día</string>
+  <string name="download_update">Descargar la versión %1$s</string>
   <string name="show_time">Mostrar la hora</string>
   <string name="show_weather">Tiempo</string>
   <string name="show_battery">Batería</string>
@@ -41,13 +42,21 @@
   <string name="brightness">Brillo</string>
   <string name="activate">Añadir a Glyph Toys</string>
   <string name="no_toys">Abre Ajustes › Interfaz Glyph › Glyph Toys</string>
-  <string name="long_press">Mantén pulsado el botón Glyph: máxima y mínima de hoy</string>
+  <string name="long_press">Mantén pulsado el botón Glyph: máxima, mínima y batería</string>
   <string name="credit">Datos del tiempo: Open-Meteo</string>
   <string name="updated">Actualizado %1$s</string>
   <string name="weather_icons">Iconos del tiempo</string>
   <string name="preview_icons">Ver iconos</string>
   <string name="cloudy_moon">%1$s con nubes</string>
   <string name="showers_moon">%1$s con chubascos</string>
+  <string-array name="battery_styles">
+    <item>Zigzag</item>
+    <item>Puntos</item>
+    <item>Línea</item>
+    <item>Bloques</item>
+    <item>Pila</item>
+    <item>En la hora</item>
+  </string-array>
   <string-array name="icon_names">
     <item>Despejado</item>
     <item>Algo nuboso</item>
