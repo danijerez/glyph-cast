@@ -74,7 +74,6 @@
   <string name="widget_content">Weather</string>
   <string-array name="widget_contents">
     <item>Icon and temperature</item>
-    <item>With high and low</item>
     <item>Icon only</item>
     <item>Temperature only</item>
     <item>Hide</item>
@@ -132,12 +131,27 @@
   <string name="widget_hue">Hue</string>
   <string name="widget_saturation">Saturation</string>
   <string name="widget_color">Color</string>
-  <string-array name="widget_colors">
-    <item>White</item>
-    <item>Black</item>
-    <item>Red</item>
-    <item>Custom</item>
-  </string-array>
+  <string name="widget_range">High and low</string>
+  <string name="widget_text">Free text</string>
+  <string name="widget_text_hint">Type something</string>
+  <string name="widget_margin">Margin</string>
+  <string name="widget_order">Order</string>
+  <string name="widget_tap">When tapped, open</string>
+  <string name="widget_tap_nothing">Nothing</string>
+  <string name="widget_shadow">Shadow</string>
+  <string name="widget_color_help">Applies to everything without its own color. The circles next to each option change only that one.</string>
+  <string name="widget_auto">Automatic</string>
+  <string name="museum">Glyph Museum icons</string>
+  <string name="museum_add">Add</string>
+  <string name="museum_hint">Link or number of the post</string>
+  <string name="museum_help">Copy the link of a design on Glyph Museum and paste it here. Animations show their brightest frame.</string>
+  <string name="museum_open">Open website</string>
+  <string name="museum_bad_link">That is not a link to a Glyph Museum design</string>
+  <string name="museum_missing">That design could not be loaded</string>
+  <string name="museum_full">Up to %d icons in each widget</string>
+  <string name="museum_up">Move up</string>
+  <string name="museum_down">Move down</string>
+  <string name="museum_remove">Remove</string>
   <string-array name="icon_names">
     <item>Clear</item>
     <item>Partly cloudy</item>

@@ -69,7 +69,6 @@
   <string name="widget_content">天气</string>
   <string-array name="widget_contents">
     <item>图标和温度</item>
-    <item>含最高和最低气温</item>
     <item>仅图标</item>
     <item>仅温度</item>
     <item>隐藏</item>
@@ -104,12 +103,27 @@
   <string name="widget_hue">色相</string>
   <string name="widget_saturation">饱和度</string>
   <string name="widget_color">颜色</string>
-  <string-array name="widget_colors">
-    <item>白色</item>
-    <item>黑色</item>
-    <item>红色</item>
-    <item>自定义</item>
-  </string-array>
+  <string name="widget_range">最高和最低温度</string>
+  <string name="widget_text">自定义文字</string>
+  <string name="widget_text_hint">字母和数字</string>
+  <string name="widget_margin">边距</string>
+  <string name="widget_order">顺序</string>
+  <string name="widget_tap">点按时打开</string>
+  <string name="widget_tap_nothing">不打开任何应用</string>
+  <string name="widget_shadow">阴影</string>
+  <string name="widget_color_help">应用于所有未单独设置颜色的内容。每个选项旁的圆点只更改该项的颜色。</string>
+  <string name="widget_auto">自动</string>
+  <string name="museum">Glyph Museum 图标</string>
+  <string name="museum_add">添加</string>
+  <string name="museum_hint">作品链接或编号</string>
+  <string name="museum_help">复制 Glyph Museum 作品的链接并粘贴到此处。动画只显示最亮的一帧。</string>
+  <string name="museum_open">打开网站</string>
+  <string name="museum_bad_link">这不是 Glyph Museum 作品的链接</string>
+  <string name="museum_missing">无法加载该作品</string>
+  <string name="museum_full">每个小组件最多 %d 个图标</string>
+  <string name="museum_up">上移</string>
+  <string name="museum_down">下移</string>
+  <string name="museum_remove">移除</string>
   <string-array name="icon_names">
     <item>晴</item>
     <item>局部多云</item>

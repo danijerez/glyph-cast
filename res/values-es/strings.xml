@@ -69,7 +69,6 @@
   <string name="widget_content">Tiempo</string>
   <string-array name="widget_contents">
     <item>Icono y temperatura</item>
-    <item>Con máxima y mínima</item>
     <item>Solo el icono</item>
     <item>Solo la temperatura</item>
     <item>Ocultar</item>
@@ -127,12 +126,27 @@
   <string name="widget_hue">Tono</string>
   <string name="widget_saturation">Saturación</string>
   <string name="widget_color">Color</string>
-  <string-array name="widget_colors">
-    <item>Blanco</item>
-    <item>Negro</item>
-    <item>Rojo</item>
-    <item>Personalizado</item>
-  </string-array>
+  <string name="widget_range">Máxima y mínima</string>
+  <string name="widget_text">Texto libre</string>
+  <string name="widget_text_hint">Escribe algo</string>
+  <string name="widget_margin">Separación</string>
+  <string name="widget_order">Orden</string>
+  <string name="widget_tap">Al pulsar, abrir</string>
+  <string name="widget_tap_nothing">Nada</string>
+  <string name="widget_shadow">Sombra</string>
+  <string name="widget_color_help">Se aplica a todo lo que no tenga color propio. Los círculos junto a cada opción cambian solo esa.</string>
+  <string name="widget_auto">Automático</string>
+  <string name="museum">Iconos de Glyph Museum</string>
+  <string name="museum_add">Añadir</string>
+  <string name="museum_hint">Enlace o número del post</string>
+  <string name="museum_help">Copia el enlace de un diseño de Glyph Museum y pégalo aquí. De las animaciones se muestra el fotograma con más luz.</string>
+  <string name="museum_open">Abrir la web</string>
+  <string name="museum_bad_link">No es un enlace a un diseño de Glyph Museum</string>
+  <string name="museum_missing">No se ha podido cargar ese diseño</string>
+  <string name="museum_full">Hasta %d iconos en cada widget</string>
+  <string name="museum_up">Subir</string>
+  <string name="museum_down">Bajar</string>
+  <string name="museum_remove">Quitar</string>
   <string-array name="icon_names">
     <item>Despejado</item>
     <item>Algo nuboso</item>

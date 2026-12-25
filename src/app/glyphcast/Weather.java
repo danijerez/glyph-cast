@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.os.BatteryManager;
 import android.os.PowerManager;
 import android.text.format.DateFormat;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -168,15 +169,19 @@ final class Weather {
   }
 
   // at full brightness: it is a screen, not the LEDs
-  static int[] widget(Context context, int content, boolean row) {
-    if (!fresh(context)) return Face.unknown();
+  static Face.Grid widget(Context context, int content, boolean range, boolean row) {
+    if (!fresh(context)) return new Face.Grid(Face.unknown(), Face.SIZE);
     SharedPreferences prefs = prefs(context);
     Face.Scene now = scene(context);
     int temperature = degrees(prefs, "celsius");
     int max = degrees(prefs, "max");
     int min = degrees(prefs, "min");
-    return row ? Face.widgetRow(content, now.kind(), now.day(), now.moon(), now.rainSoon(), temperature, max, min)
+    if (content == Face.WIDGET_NONE) return Face.range(new int[Face.SIZE * Face.SIZE], max, min);
+    boolean together = content == 0 && range; // drawn as one picture
+    if (together) content = Face.WIDGET_RANGE;
+    int[] pixels = row ? Face.widgetRow(content, now.kind(), now.day(), now.moon(), now.rainSoon(), temperature, max, min)
         : Face.widget(content, now.kind(), now.day(), now.moon(), now.rainSoon(), temperature, max, min);
+    return range && !together ? Face.range(pixels, max, min) : new Face.Grid(pixels, pixels.length / Face.SIZE);
   }
 
   // the widget, for screen readers
@@ -241,11 +246,15 @@ final class Weather {
   }
 
   static JSONObject get(String url) throws Exception {
+    return new JSONObject(download(url));
+  }
+
+  static String download(String url) throws IOException {
     HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
     connection.setConnectTimeout(TIMEOUT);
     connection.setReadTimeout(TIMEOUT);
     try (InputStream in = connection.getInputStream()) {
-      return new JSONObject(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+      return new String(in.readAllBytes(), StandardCharsets.UTF_8);
     } finally {
       connection.disconnect();
     }

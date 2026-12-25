@@ -52,6 +52,7 @@ public final class Face {
   private static final long[][] LUNAR_WINDOWS = windows(LUNAR);
 
   private static final int[] HALF_WIDTHS = {3, 5, 7, 8, 9, 10, 10, 11, 11, 12, 12, 12, 12, 12, 12, 12, 11, 11, 10, 10, 9, 8, 7, 5, 3};
+  private static final int[] SMALL_HALF_WIDTHS = {2, 4, 5, 5, 6, 6, 6, 6, 6, 5, 5, 4, 2}; // Phone (4a) Pro
   private static final int TIME = 255;
   private static final int TEMP = 170;
   private static final int ICON = 210;
@@ -119,7 +120,7 @@ public final class Face {
     {"###", "#.#", "###", "..#", "###"}
   };
 
-  private static final String LETTERS = "ABCDEFGHIJLMNOPRSTUVWY/"; // the ones in the months and the days
+  private static final String LETTERS = "ABCDEFGHIJLMNOPRSTUVWY/KQXZ\u00d1.,:!?-+'%&\u00b0()#\u00a1\u00bf\u2764abcdefghijklmnopqrstuvwxyz\u00f1"; // after the #: opening ! and ?, and a heart
   private static final String[][] LETTER = {
     {".#.", "#.#", "###", "#.#", "#.#"},
     {"##.", "#.#", "##.", "#.#", "##."},
@@ -143,7 +144,56 @@ public final class Face {
     {"#.#", "#.#", "#.#", "#.#", ".#."},
     {"#...#", "#...#", "#.#.#", "##.##", "#...#"},
     {"#.#", "#.#", ".#.", ".#.", ".#."},
-    {"..#", "..#", ".#.", "#..", "#.."}
+    {"..#", "..#", ".#.", "#..", "#.."},
+    {"#.#", "#.#", "##.", "#.#", "#.#"},
+    {"###", "#.#", "#.#", "###", "..#"},
+    {"#.#", "#.#", ".#.", "#.#", "#.#"},
+    {"###", "..#", ".#.", "#..", "###"},
+    {".##.", "....", "#..#", "##.#", "#.##", "#..#", "#..#"},
+    {".", ".", ".", ".", "#"},
+    {"..", "..", "..", ".#", "#."},
+    {".", "#", ".", "#", "."},
+    {"#", "#", "#", ".", "#"},
+    {"###", "..#", ".#.", "...", ".#."},
+    {"...", "...", "###", "...", "..."},
+    {"...", ".#.", "###", ".#.", "..."},
+    {"#", "#", ".", ".", "."},
+    {"#.#", "..#", ".#.", "#..", "#.#"},
+    {".#..", "#.#.", ".#..", "#.#.", ".#.#"},
+    {"###", "#.#", "###", "...", "..."},
+    {".#", "#.", "#.", "#.", ".#"},
+    {"#.", ".#", ".#", ".#", "#."},
+    {"#.#", "###", "#.#", "###", "#.#"},
+    {".", "#", ".", "#", "#", "#"},
+    {"...", ".#.", "...", ".#.", "#..", "###"},
+    {".#.#.", "#####", "#####", ".###.", "..#.."},
+    {"...", "##.", ".##", "#.#", "###"},
+    {"#..", "##.", "#.#", "#.#", "##."},
+    {"...", ".##", "#..", "#..", ".##"},
+    {"..#", ".##", "#.#", "#.#", ".##"},
+    {"...", ".#.", "###", "#..", ".##"},
+    {".##", ".#.", "###", ".#.", ".#."},
+    {"...", ".##", "#.#", "#.#", ".##", "..#", "##."},
+    {"#..", "##.", "#.#", "#.#", "#.#"},
+    {"#", ".", "#", "#", "#"},
+    {".#", "..", ".#", ".#", ".#", ".#", "#."},
+    {"#..", "#.#", "##.", "##.", "#.#"},
+    {"#.", "#.", "#.", "#.", ".#"},
+    {".....", "####.", "#.#.#", "#.#.#", "#.#.#"},
+    {"...", "##.", "#.#", "#.#", "#.#"},
+    {"...", ".#.", "#.#", "#.#", ".#."},
+    {"...", "##.", "#.#", "#.#", "##.", "#..", "#.."},
+    {"...", ".##", "#.#", "#.#", ".##", "..#", "..#"},
+    {"...", "#.#", "##.", "#..", "#.."},
+    {"...", ".##", "#..", "..#", "##."},
+    {".#.", "###", ".#.", ".#.", ".##"},
+    {"...", "#.#", "#.#", "#.#", ".##"},
+    {"...", "#.#", "#.#", "#.#", ".#."},
+    {".....", "#.#.#", "#.#.#", "#.#.#", ".#.#."},
+    {"...", "#.#", ".#.", ".#.", "#.#"},
+    {"...", "#.#", "#.#", "#.#", ".##", "..#", "##."},
+    {"...", "###", "..#", "#..", "###"},
+    {"###", "...", "##.", "#.#", "#.#", "#.#"}
   };
 
   private static final String[][] EVENTS = { // tree, fireworks, crown, heart, pumpkin, egg, gift, bauble, snowman, glass, star, bat, ghost, rabbit
@@ -474,10 +524,11 @@ public final class Face {
     int sign = temperature < 0 ? MINUS[0].length() + 1 : 0;
     if (content == WIDGET_RANGE) { // icon and temperature side by side, the high and the low below, the drop next to them
       int x = (SIZE - (icon[0].length() + GAP + sign + text.length() * 4 - 1)) / 2;
-      stamp(pixels, icon, x, 2, ICON);
-      number(pixels, x + icon[0].length() + GAP, 4, temperature, TIME, SMALL);
       extreme(pixels, UP, max, 12, TEMP);
       extreme(pixels, DOWN, min, 18, TEMP);
+      mark(pixels, RANGE);
+      stamp(pixels, icon, x, 2, ICON);
+      number(pixels, x + icon[0].length() + GAP, 4, temperature, TIME, SMALL);
       if (rain) stamp(pixels, DROP, 21, 13, ICON);
       return pixels;
     }
@@ -506,18 +557,26 @@ public final class Face {
     int temperatureWidth = width(temperature, BIG);
     int rangeWidth = UP[0].length() + 2 + Math.max(width(max, SMALL), width(min, SMALL));
     int total = size + ROW_GAP + temperatureWidth + (range ? ROW_GAP + rangeWidth : 0) + (rain ? ROW_GAP + DROP[0].length() : 0);
-    int x = (WIDE - total) / 2;
-    stamp(pixels, icon, x, 8, ICON);
-    x += size + ROW_GAP;
-    number(pixels, x, 9, temperature, range ? TIME : TEMP, BIG);
-    x += temperatureWidth + ROW_GAP;
+    int left = (WIDE - total) / 2;
+    int x = left + size + ROW_GAP + temperatureWidth + ROW_GAP;
     if (range) {
       extreme(pixels, UP, max, x, 7, TEMP);
       extreme(pixels, DOWN, min, x, 13, TEMP);
+      mark(pixels, RANGE);
       x += rangeWidth + ROW_GAP;
     }
+    stamp(pixels, icon, left, 8, ICON);
+    number(pixels, left + size + ROW_GAP, 9, temperature, range ? TIME : TEMP, BIG);
     if (rain) stamp(pixels, DROP, x, 11, ICON);
     return pixels;
+  }
+
+  // the high and the low on a line of their own, under the picture
+  public static Grid range(int[] pixels, int max, int min) {
+    int[] line = new int[WIDE * SIZE];
+    extreme(line, UP, max, 0, 0, TEMP);
+    extreme(line, DOWN, min, UP[0].length() + 2 + width(max, SMALL) + ROW_GAP, 0, TEMP);
+    return under(new Grid(pixels, SIZE), new Grid(mark(line, RANGE), WIDE));
   }
 
   private static int width(int value, String[][] font) {
@@ -578,6 +637,22 @@ public final class Face {
     return java.time.LocalDate.of(year, day / 31, day % 31 + 1);
   }
 
+  // the parts of a widget, which may have their own color: each lit dot carries its part above the 8 bits of its level
+  public static final int WEATHER = 0;
+  public static final int DATE = 1;
+  public static final int EVENT = 2;
+  public static final int STEPS = 3;
+  public static final int TEXT = 4;
+  public static final int MUSEUM = 5;
+  public static final int RANGE = 6; // the high and the low
+  public static final int PARTS = 7;
+
+  // marks the lit dots that belong to no part yet
+  private static int[] mark(int[] pixels, int part) {
+    for (int i = 0; i < pixels.length; i++) if (pixels[i] > 0 && pixels[i] < 256) pixels[i] |= part << 8;
+    return pixels;
+  }
+
   // lit or not, any number of columns
   public record Grid(int[] pixels, int columns) {
     public int rows() {
@@ -589,16 +664,17 @@ public final class Face {
     }
   }
 
-  // an event icon (or -1) and a text of digits, spaces and LETTERS under the picture, both centred; the picture may be SIZE or WIDE columns
-  public static Grid caption(int[] pixels, int event, String text) {
+  // an event icon (or -1) and a text of digits, spaces and LETTERS under the picture, both centred
+  public static Grid caption(Grid picture, int event, String text) {
     int[] line = new int[WIDE * SIZE];
     int x = 0;
     if (event >= 0) {
       stamp(line, EVENTS[event], 0, 0, ICON);
       x = EVENTS[event][0].length() + GAP;
+      mark(line, EVENT);
     }
     write(line, text, x, 1, TEMP); // centred on the event icon
-    return under(new Grid(pixels, pixels.length / SIZE), line);
+    return under(picture, new Grid(mark(line, DATE), WIDE));
   }
 
   // a figure, bright while walking, and the steps under the picture; dim zeros on the left keep the line in place as they grow
@@ -609,7 +685,103 @@ public final class Face {
     String zeros = "0".repeat(Math.max(0, STEP_DIGITS - count.length()));
     int x = write(line, zeros, WALKER[0].length() + GAP, 2, FAINT);
     write(line, count, x, 2, TEMP);
-    return under(picture, line);
+    return under(picture, new Grid(mark(line, STEPS), WIDE));
+  }
+
+  // a dot with its own color instead of a level: COLORED | RGB
+  public static final int COLORED = 1 << 30;
+  public static final int PICTURE = 11; // rows and columns of a character drawn as a picture
+  public static final Grid EMPTY = new Grid(new int[1], 1);
+
+  // Any text. picture draws the characters missing in the font, such as emojis, on PICTURE rows; null leaves one out.
+  public static Grid text(String text, java.util.function.Function<String, Grid> picture) {
+    String composed = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC);
+    int columns = 1 + Math.max(5, PICTURE) * composed.length() + composed.length();
+    int[] line = new int[columns * SIZE];
+    java.text.BreakIterator characters = java.text.BreakIterator.getCharacterInstance();
+    characters.setText(composed);
+    int x = 0;
+    for (int from = 0, to = characters.next(); to != java.text.BreakIterator.DONE; from = to, to = characters.next()) {
+      String character = composed.substring(from, to);
+      String readable = character.indexOf('\ufe0f') < 0 ? readable(character) : ""; // that mark asks for the emoji
+      if (!readable.isEmpty()) {
+        x = write(line, readable, x, (PICTURE - SMALL[0].length) / 2, TIME);
+        continue;
+      }
+      Grid drawn = picture.apply(character);
+      if (drawn == null) continue;
+      for (int i = 0; i < drawn.pixels().length; i++) line[i / drawn.columns() * columns + x + i % drawn.columns()] = drawn.pixels()[i];
+      x += drawn.columns() + 1;
+    }
+    return new Grid(mark(line, TEXT), columns);
+  }
+
+  public static final int SHRINK = 8; // pixels across for each dot of a picture
+
+  // ARGB pixels to dots; a picture all in white takes the color of the text
+  public static Grid shrink(int[] big) {
+    int[] pixels = new int[PICTURE * PICTURE];
+    boolean white = true;
+    for (int i = 0; i < pixels.length; i++) {
+      int[] sums = new int[4]; // blue, green, red, alpha
+      for (int p = 0; p < SHRINK * SHRINK; p++) {
+        int argb = big[(i / PICTURE * SHRINK + p / SHRINK) * PICTURE * SHRINK + i % PICTURE * SHRINK + p % SHRINK];
+        int alpha = argb >>> 24;
+        sums[3] += alpha;
+        for (int c = 0; c < 3; c++) sums[c] += (argb >> c * 8 & 255) * alpha;
+      }
+      if (sums[3] < 110 * SHRINK * SHRINK) continue;
+      int rgb = sums[2] / sums[3] << 16 | sums[1] / sums[3] << 8 | sums[0] / sums[3];
+      white &= rgb == 0xFFFFFF;
+      pixels[i] = COLORED | rgb;
+    }
+    if (white) for (int i = 0; i < pixels.length; i++) if (pixels[i] > 0) pixels[i] = TIME;
+    return new Grid(pixels, PICTURE);
+  }
+
+  // without the accents the font lacks
+  private static String readable(String text) {
+    StringBuilder readable = new StringBuilder();
+    for (char c : text.replace('\u2019', '\'').toCharArray()) {
+      String parts = known(c) ? String.valueOf(c) : java.text.Normalizer.normalize(String.valueOf(c), java.text.Normalizer.Form.NFKD);
+      for (char part : parts.toCharArray()) if (known(part)) readable.append(part);
+    }
+    return readable.toString();
+  }
+
+  private static boolean known(char c) {
+    return c == ' ' || (c >= '0' && c <= '9') || LETTERS.indexOf(c) >= 0;
+  }
+
+  // the levels of a Glyph Museum design, LED by LED, on its matrix: 489 for the Phone (3), 137 for the Phone (4a) Pro; null for others
+  public static Grid design(int[] leds) {
+    int size = leds.length == 489 ? SIZE : leds.length == 137 ? 13 : 0;
+    if (size == 0) return null;
+    int[] pixels = new int[size * size];
+    int next = 0;
+    for (int y = 0; y < size; y++) {
+      int half = size == SIZE ? HALF_WIDTHS[y] : SMALL_HALF_WIDTHS[y];
+      for (int x = size / 2 - half; x <= size / 2 + half; x++) pixels[y * size + x] = Math.max(0, Math.min(255, leds[next++]));
+    }
+    return new Grid(pixels, size);
+  }
+
+  // the designs in rows, without their empty edges, each one centred in a cell as big as the biggest
+  public static Grid designs(java.util.List<int[]> designs, int perRow) {
+    java.util.List<Grid> grids = designs.stream().map(leds -> crop(design(leds))).toList();
+    int width = grids.stream().mapToInt(Grid::columns).max().orElse(0) + GAP;
+    int height = grids.stream().mapToInt(Grid::rows).max().orElse(0) + GAP;
+    int rows = (grids.size() + perRow - 1) / perRow;
+    int columns = width * perRow;
+    int[] pixels = new int[columns * height * rows];
+    for (int i = 0; i < grids.size(); i++) {
+      Grid grid = grids.get(i);
+      int inRow = Math.min(perRow, grids.size() - i / perRow * perRow); // the last row may be shorter: centre it
+      int left = (columns - inRow * width) / 2 + i % perRow * width + (width - grid.columns()) / 2;
+      int top = i / perRow * height + (height - grid.rows()) / 2;
+      for (int p = 0; p < grid.pixels().length; p++) pixels[(top + p / grid.columns()) * columns + left + p % grid.columns()] = grid.pixels()[p];
+    }
+    return new Grid(mark(pixels, MUSEUM), columns);
   }
 
   // returns where the next character goes
@@ -620,14 +792,15 @@ public final class Face {
         continue;
       }
       String[] glyph = c >= '0' && c <= '9' ? SMALL[c - '0'] : LETTER[LETTERS.indexOf(c)];
-      stamp(line, glyph, x, y, level);
+      stamp(line, glyph, x, y - (c == '\u00d1' ? 2 : c == '\u00f1' ? 1 : 0), level); // the tilde goes above the line, the tails below
       x += glyph[0].length() + 1;
     }
     return x;
   }
 
-  private static Grid under(Grid picture, int[] line) {
-    Grid bottom = crop(new Grid(line, WIDE));
+  public static Grid under(Grid picture, Grid line) {
+    if (line.empty()) return picture;
+    Grid bottom = crop(line);
     if (picture.empty()) return bottom;
     Grid top = crop(picture);
     int columns = Math.max(top.columns(), bottom.columns());

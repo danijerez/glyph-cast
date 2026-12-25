@@ -55,7 +55,7 @@ public final class FaceCheck {
                   if (row && content > Face.WIDGET_RANGE) continue;
                   int[] picture = row ? Face.widgetRow(content, kind, kind % 2 == 0, 0.4, rain, temperature, 104, -40) : widget;
                   boolean plain = date.isEmpty() && event < 0;
-                  Face.Grid grid = plain ? new Face.Grid(picture, picture.length / Face.SIZE) : Face.caption(picture, event, date);
+                  Face.Grid grid = plain ? new Face.Grid(picture, picture.length / Face.SIZE) : Face.caption(new Face.Grid(picture, picture.length / Face.SIZE), event, date);
                   check(plain || lit(grid.pixels()) > lit(picture) + 10, "the date or the event is missing or covers the weather");
                   int before = lit(grid.pixels());
                   if (kind % 2 == 0) grid = Face.steps(grid, kind == 0 ? 0 : 123456, kind % 4 == 0);
@@ -73,15 +73,58 @@ public final class FaceCheck {
         }
       }
     }
-    for (String month : "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC ENE ABR AGO DIC SUN MON TUE WED THU FRI SAT DOM LUN MIE JUE VIE SAB".split(" ")) Face.caption(Face.unknown(), -1, "30 " + month); // every letter exists
+    for (String month : "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC ENE ABR AGO DIC SUN MON TUE WED THU FRI SAT DOM LUN MIE JUE VIE SAB".split(" ")) Face.caption(new Face.Grid(Face.unknown(), Face.SIZE), -1, "30 " + month); // every letter exists
     String[] days = {"2026-12-24 0", "2026-12-20 0", "2026-12-25 6", "2026-12-26 7", "2026-12-23 8", "2026-12-31 9", "2027-01-01 1", "2027-01-05 10", "2027-01-06 2", "2027-02-14 3", "2026-10-29 11", "2026-10-30 12", "2026-10-31 4", "2027-03-28 5", "2027-03-26 5", "2027-03-27 13", "2027-03-29 13", "2027-03-30 -1",
         "2028-04-16 5", "2030-04-21 5", "2026-12-27 -1", "2027-07-15 -1"};
     for (String day : days) check(Face.event(java.time.LocalDate.parse(day.split(" ")[0])) == Integer.parseInt(day.split(" ")[1]), "event on " + day);
     inside(Face.unknown());
     int[] blank = new int[Face.SIZE * Face.SIZE]; // widgets without the weather
     check(new Face.Grid(blank, Face.SIZE).empty(), "nothing is not empty");
-    Face.Grid date = Face.caption(blank, -1, "24/12");
+    Face.Grid date = Face.caption(new Face.Grid(blank, Face.SIZE), -1, "24/12");
     check(date.rows() == 5 && Face.steps(new Face.Grid(blank, Face.SIZE), 0, true).rows() == 8 && Face.steps(date, 0, true).rows() == 15, "a gap is left for the hidden weather");
+    check(text("\u4f60 \ud83d\ude00 ").empty() && text("").empty(), "text the font cannot write is left out");
+    check(java.util.Arrays.equals(shape(text("jos\u00e9")), shape(text("jose"))), "accents are simplified");
+    int[] big8 = new int[Face.PICTURE * Face.SHRINK * Face.PICTURE * Face.SHRINK];
+    java.util.Arrays.fill(big8, 0xFF102030);
+    Face.Grid square = Face.shrink(big8);
+    check(square.pixels()[60] == (Face.COLORED | 0x102030), "the emojis keep their color");
+    java.util.Arrays.fill(big8, 0xFFFFFFFF);
+    check(Face.shrink(big8).pixels()[60] == 255, "other alphabets take the color of the text");
+    int[] emoji = Face.text("a\ud83d\ude00b", missing -> square).pixels();
+    check(java.util.Arrays.stream(emoji).filter(dot -> dot >= Face.COLORED).count() == 121 && parts(emoji, Face.TEXT) > 10, "an emoji between letters");
+    String font = "ABCDEFGHIJKLMN\u00d1OPQRSTUVWXYZ0123456789/.,:!?-+'%&\u00b0()#\u00a1\u00bf\u2764abcdefghijklmnopqrstuvwxyz\u00f1";
+    java.util.Set<String> shapes = new java.util.HashSet<>();
+    for (char c : font.toCharArray()) {
+      Face.Grid glyph = text("" + c);
+      check(!glyph.empty(), "no dots for " + c);
+      check(c == '0' || shapes.add(java.util.Arrays.toString(glyph.pixels())), "two characters look like " + c); // 0 is an O
+    }
+    for (int content : new int[] {Face.WIDGET_ICON, Face.WIDGET_TEMPERATURE, Face.WIDGET_NONE}) { // the high and the low on their own
+      int[] picture = content == Face.WIDGET_NONE ? blank : Face.widget(content, Face.RAIN, true, 0, false, -40, 104, -40);
+      Face.Grid range = Face.range(picture, 104, -40);
+      check(parts(range.pixels(), Face.WEATHER) == lit(picture) && parts(range.pixels(), Face.RANGE) > 30, "the high and the low with content " + content);
+    }
+    for (int[] both : new int[][] {Face.widget(Face.WIDGET_RANGE, Face.RAIN, true, 0, true, -40, 104, -40), Face.widgetRow(Face.WIDGET_RANGE, Face.RAIN, true, 0, true, -40, 104, -40)}) {
+      check(parts(both, Face.RANGE) == parts(Face.range(blank, 104, -40).pixels(), Face.RANGE), "the high and the low have their own color");
+    }
+    int[] big = new int[489];
+    big[0] = 300;
+    big[488] = 7;
+    int[] matrix = Face.design(big).pixels();
+    check(matrix[9] == 255 && matrix[24 * Face.SIZE + 15] == 7 && Face.design(new int[5]) == null, "the design lands on the first and last LED");
+    int[] whole = new int[489];
+    java.util.Arrays.fill(whole, 200);
+    int[] small = new int[137];
+    java.util.Arrays.fill(small, 100);
+    check(lit(Face.design(small).pixels()) == 137, "all the LEDs of the Phone (4a) Pro");
+    for (int count = 1; count <= 12; count++) {
+      java.util.List<int[]> designs = java.util.Collections.nCopies(count, count % 2 == 0 ? whole : small);
+      for (int columns = 1; columns <= count; columns++) {
+        Face.Grid all = Face.under(Face.under(Face.caption(new Face.Grid(blank, Face.SIZE), 0, "24/12"), Face.designs(designs, columns)), text("HI"));
+        check(java.util.Arrays.stream(all.pixels()).filter(dot -> dot >> 8 == Face.MUSEUM && (dot & 255) > 0).count() == count * designs.get(0).length, count + " designs in " + columns + " columns");
+        for (int part : new int[] {Face.DATE, Face.EVENT, Face.TEXT}) check(java.util.Arrays.stream(all.pixels()).anyMatch(dot -> dot >> 8 == part), "part " + part + " is missing");
+      }
+    }
     check(java.util.Arrays.stream(Face.unknown()).filter(level -> level > 0).count() == 4, "unknown weather");
     for (int battery : new int[] {-1, 0, 7, 100}) {
       inside(Face.detail(104, -12, battery));
@@ -200,6 +243,19 @@ public final class FaceCheck {
       }
     }
     System.out.println("Face checks passed");
+  }
+
+  private static Face.Grid text(String text) {
+    return Face.text(text, missing -> null);
+  }
+
+  // the lit dots, whatever the room around them
+  private static int[] shape(Face.Grid grid) {
+    return Face.under(grid, Face.EMPTY).empty() ? new int[0] : Face.under(Face.EMPTY, grid).pixels();
+  }
+
+  private static int parts(int[] pixels, int part) {
+    return (int) java.util.Arrays.stream(pixels).filter(dot -> dot > 0 && dot >> 8 == part).count();
   }
 
   private static int lit(int[] pixels) {

@@ -2,14 +2,18 @@ package app.glyphcast;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
@@ -87,6 +91,14 @@ abstract class Screen extends Activity {
   LinearLayout.LayoutParams margins(LinearLayout.LayoutParams params, int top) {
     params.topMargin = dp(top);
     return params;
+  }
+
+  void open(String link) {
+    try {
+      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)));
+    } catch (ActivityNotFoundException missing) {
+      Toast.makeText(this, link, Toast.LENGTH_LONG).show();
+    }
   }
 
   int dp(int value) {

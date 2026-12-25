@@ -21,7 +21,7 @@ GlyphCast is a [Glyph Toy](https://nothing.community/t/glyph-sdk) for the 25 × 
 - **Settings with live preview**: an icon for each setting, a city picker when several places match, language, layout, °C/°F, 12/24 h, weather update interval, battery style, what to show, brightness and night hours.
 - **Icon gallery**: every weather icon, moon phase and eclipse in one list; tap one to see it on the matrix.
 - **Languages**: English, Spanish and Simplified Chinese, following the phone or chosen in the app.
-- **Home screen widgets** drawn in dots like the matrix, with the weather, the date, holiday icons and today's steps, together or split over several widgets. See [Widgets](#widgets).
+- **Home screen widgets** drawn in dots like the matrix, with the weather, the date, holiday icons, today's steps, your own text with emojis and icons from Glyph Museum, together or split over several widgets. See [Widgets](#widgets).
 - **Always-on** support: the toy keeps updating while the screen is off.
 
 ## Requirements
@@ -76,19 +76,26 @@ Long press the home screen, open the widgets and add GlyphCast. The options open
 
 | Option | Choices |
 |---|---|
-| Weather | Icon and temperature, also with the high and low, icon only, temperature only, or hidden |
+| Weather | Icon and temperature, icon only, temperature only, or hidden |
+| High and low | Today's, with the weather or on their own (hidden by default) |
 | Date | Hidden, or as 24/12, 24 DEC, THU 24 or THU 24 DEC; the order of day and month follows the phone |
 | Holiday icons | A small icon on holidays and nothing the rest of the year (shown by default) |
 | Steps | Today's steps with a walking figure, bright when you have been walking in the last minutes (hidden by default) |
-| Background | Rounded square, or circle or pill, from solid to fully transparent |
-| Dots | Round or square, in white, black, red or a custom color; dark colors get a white background |
+| Free text | One line of up to 32 characters, with emojis in color. Accents are left out, except in ñ |
+| Glyph Museum icons | Up to 12 designs from [Glyph Museum](https://app.glyphmuseum.com), in the order you choose. See below |
+| Background | Rounded square, or circle or pill, in any color, from solid to fully transparent |
+| Margin | 0 fills the space the launcher gives the widget (default); 100 leaves half of it |
+| Shadow | Color and strength of the shadow around the dots, visible on transparent backgrounds or in another color than the background |
+| Dots | Round or square, in any color. The circle next to each thing shown gives it its own color |
+| Order | What goes above and what below |
+| When tapped | Open GlyphCast (default), another app, or nothing |
 
 - **Split it up**: hide what you don't need to have one widget for the weather, another for the date and another for the steps.
 - **Resize it**: the background always fills the widget and the content is made as big as fits. When the widget is wide enough, the weather lines up in a row.
 - **Holidays**: Christmas (20–26 December), New Year (31 December and 1 January), Epiphany (5–6 January), Valentine's Day (14 February), Easter (Good Friday to Easter Monday) and Halloween (29–31 October). The longer ones change icon every day. A widget with only holiday icons is invisible the rest of the year.
 - **Steps** come from Health Connect, where Android 14 counts them itself if the system is up to date. Android asks for permission to read them, also in the background. Unless another app already saves your steps there, the count starts when you grant it.
 - **Updates**: the weather about every 30 minutes, whether or not GlyphCast is the selected toy, and the steps about every 5 minutes while the phone is awake.
-- Tap a widget to open the app.
+- **Glyph Museum icons**: copy the link of a design, tap *Add* and paste it. Designs for the Phone (3) and the Phone (4a) Pro work; animations show their brightest frame. The list and the bottom of the app credit each author and link to the post. GlyphCast is not affiliated with Glyph Museum.
 
 ## Build
 
@@ -111,7 +118,7 @@ build.cmd
 ./build.sh
 ```
 
-The scripts check the prerequisites and run `node build.mjs`. The result is `bin/glyphcast.apk`, about 120 KB.
+The scripts check the prerequisites and run `node build.mjs`. The result is `bin/glyphcast.apk`, about 140 KB.
 
 ### What the build downloads
 
@@ -166,6 +173,7 @@ src/app/glyphcast/
   MainActivity.java        Settings screen
   MatrixView.java          On-screen matrix preview
   WeatherWidget.java       Home screen widget
+  Museum.java              Glyph Museum designs for the widgets
   WidgetJob.java           Weather download for the widget
   Steps.java               Today's steps from Health Connect
   StepsPrivacy.java        What the app does with the steps, opened from the permission screen
@@ -190,6 +198,8 @@ LICENSE.md                 PolyForm Noncommercial License 1.0.0
 
 - GlyphCast does not ask for location permission. You type a city, and only its coordinates are sent to Open-Meteo to get the weather.
 - The app contacts GitHub only when you tap *Check for updates*.
+- The app contacts Glyph Museum only when you add a design to a widget, to download that one. It is then kept on the phone.
+- The list of installed apps is read only when you choose what a widget opens, and it stays on the phone.
 - Steps are off by default. If you turn them on for a widget, GlyphCast asks for permission to read them from Health Connect, also in the background. The count stays on the phone and is only used to draw the widget.
 - There are no accounts, analytics or ads. Settings stay on the phone and are left out of Android's cloud backup.
 

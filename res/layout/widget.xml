@@ -1,7 +1,19 @@
-<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/matrix"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:scaleType="fitCenter"
-    android:contentDescription="@string/app_name"
-    android:src="@drawable/widget_preview" />
+    android:contentDescription="@string/app_name">
+  <ImageView
+      android:id="@+id/background"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:scaleType="fitXY"
+      android:importantForAccessibility="no" />
+  <ImageView
+      android:id="@+id/dots"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:scaleType="fitCenter"
+      android:importantForAccessibility="no"
+      android:src="@drawable/widget_preview" />
+</FrameLayout>

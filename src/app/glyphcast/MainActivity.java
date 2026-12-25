@@ -64,6 +64,7 @@ public class MainActivity extends Screen {
   private TextView status;
   private TextView updated;
   private boolean resumed;
+  private LinearLayout museum;
 
   @Override
   protected void onCreate(Bundle state) {
@@ -199,6 +200,10 @@ public class MainActivity extends Screen {
     credit.setGravity(Gravity.CENTER);
     page.addView(credit, margins(match(), GAP));
 
+    museum = new LinearLayout(this); // who made the Glyph Museum designs in the widgets
+    museum.setOrientation(LinearLayout.VERTICAL);
+    page.addView(museum, match());
+
     TextView update = chip(getString(R.string.check_update, version()));
     update.setOnClickListener(view -> checkUpdate(update));
     LinearLayout.LayoutParams updateSize = margins(new LinearLayout.LayoutParams(
@@ -224,6 +229,14 @@ public class MainActivity extends Screen {
     super.onResume();
     resumed = true;
     redraw();
+    museum.removeAllViews();
+    for (Museum design : WeatherWidget.museum(this)) {
+      TextView credit = text("Glyph Museum: " + design.title() + " \u00b7 " + design.credit(), 12, MUTED, false);
+      credit.setGravity(Gravity.CENTER);
+      credit.setPadding(0, dp(GAP / 2), 0, dp(GAP / 2));
+      credit.setOnClickListener(view -> open(design.link()));
+      museum.addView(credit, match());
+    }
     if (Weather.stale(this)) new Thread(() -> Weather.refresh(this)).start();
     if (Steps.allowed(this, Steps.PERMISSIONS[0])) new Thread(() -> WeatherWidget.refreshSteps(this)).start();
   }
